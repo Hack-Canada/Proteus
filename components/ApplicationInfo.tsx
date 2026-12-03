@@ -47,15 +47,22 @@ type Props = {
   canEditTravel?: boolean;
 };
 
+function externalHref(value: string) {
+  const href = value.trim();
+  // Bare hosts ("linkedin.com/in/...") resolve under /applications without a scheme.
+  return /^https?:\/\//i.test(href) ? href : `https://${href}`;
+}
+
 function externalLink(href: string, label: string) {
   return (
-    <Link
-      href={href}
+    <a
+      href={externalHref(href)}
       target="_blank"
+      rel="noopener noreferrer"
       className="inline-flex items-center gap-2 text-primary underline-offset-4 transition-colors hover:text-primary/80 hover:underline"
     >
       {label} <ExternalLink className="size-4" />
-    </Link>
+    </a>
   );
 }
 
