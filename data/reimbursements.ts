@@ -9,7 +9,7 @@ import {
   users,
   type HackerApplicationsSelectData,
 } from "@/lib/db/schema";
-import { geocodeMany, travelQuery, type Place } from "@/lib/geocode";
+import type { Place } from "@/lib/places";
 import {
   AMOUNT_BUCKETS,
   DISTANCE_BANDS,
@@ -55,9 +55,6 @@ export type ReimbursementStats = {
 };
 
 export async function getReimbursementStats(): Promise<ReimbursementStats> {
-  // #region agent log
-  const statsStarted = Date.now();
-  // #endregion
   const [row] = await db
     .select({
       requested: sql<number>`COUNT(*)`,
@@ -76,22 +73,6 @@ export async function getReimbursementStats(): Promise<ReimbursementStats> {
     .from(hackerApplications)
     .innerJoin(users, eq(users.id, hackerApplications.userId))
     .where(eligible);
-
-  // #region agent log
-  fetch("http://127.0.0.1:7416/ingest/d6da3325-2e0f-40ba-870a-ac5d82dcc36a", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "X-Debug-Session-Id": "f3da0c" },
-    body: JSON.stringify({
-      sessionId: "f3da0c",
-      runId: "pre-fix",
-      hypothesisId: "H3",
-      location: "data/reimbursements.ts:getReimbursementStats",
-      message: "stats query finished",
-      data: { ms: Date.now() - statsStarted, requested: num(row?.requested) },
-      timestamp: Date.now(),
-    }),
-  }).catch(() => {});
-  // #endregion
 
   return {
     requested: num(row?.requested),
@@ -130,9 +111,6 @@ function flagged(value: unknown) {
 }
 
 export async function getTravelRows(): Promise<TravelRow[]> {
-  // #region agent log
-  const rowsStarted = Date.now();
-  // #endregion
   const rows = await db
     .select({
       userId: hackerApplications.userId,
@@ -156,48 +134,9 @@ export async function getTravelRows(): Promise<TravelRow[]> {
     .where(eligible)
     .orderBy(asc(hackerApplications.updatedAt), asc(hackerApplications.userId));
 
-  const queries = rows.map((row) => travelQuery(row.travelFrom, row.country));
-  // #region agent log
-  fetch("http://127.0.0.1:7416/ingest/d6da3325-2e0f-40ba-870a-ac5d82dcc36a", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "X-Debug-Session-Id": "f3da0c" },
-    body: JSON.stringify({
-      sessionId: "f3da0c",
-      runId: "pre-fix",
-      hypothesisId: "H3-H4",
-      location: "data/reimbursements.ts:getTravelRows",
-      message: "travel rows query finished",
-      data: {
-        dbMs: Date.now() - rowsStarted,
-        rowCount: rows.length,
-        uniqueUsers: new Set(rows.map((row) => row.userId)).size,
-        uniqueQueries: new Set(queries.filter(Boolean)).size,
-      },
-      timestamp: Date.now(),
-    }),
-  }).catch(() => {});
-  const geoStarted = Date.now();
-  // #endregion
-  const places = await geocodeMany(queries);
-  // #region agent log
-  fetch("http://127.0.0.1:7416/ingest/d6da3325-2e0f-40ba-870a-ac5d82dcc36a", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "X-Debug-Session-Id": "f3da0c" },
-    body: JSON.stringify({
-      sessionId: "f3da0c",
-      runId: "post-fix-3",
-      hypothesisId: "H6",
-      location: "data/reimbursements.ts:getTravelRows",
-      message: "geocode finished",
-      data: { geoMs: Date.now() - geoStarted, placed: places.size },
-      timestamp: Date.now(),
-    }),
-  }).catch(() => {});
-  // #endregion
-
-  return rows.map((row, index) => {
-    const query = queries[index];
-    const place = query ? places.get(query) ?? null : null;
+  const { findPlace } = await import("@/lib/places");
+  return rows.map((row) => {
+    const place = findPlace(row.travelFrom, row.country);
     return {
       userId: row.userId,
       name: personName(row),
@@ -334,17 +273,17 @@ function toMember(
   };
 }
 
-async function withPlaces(members: TravelCaseMember[]) {
-  const queries = members.map((member) =>
-    member.requestsTravel && member.application
-      ? travelQuery(member.application.travelFrom, member.application.country)
-      : null,
-  );
-  const places = await geocodeMany(queries);
-  return members.map((member, index) => {
-    const query = queries[index];
-    return { ...member, place: query ? places.get(query) ?? null : null };
-  });
+function withPlaces(
+  members: TravelCaseMember[],
+  locate: (travelFrom: string | null, country: string | null) => Place | null,
+) {
+  return members.map((member) => ({
+    ...member,
+    place:
+      member.requestsTravel && member.application
+        ? locate(member.application.travelFrom, member.application.country)
+        : null,
+  }));
 }
 
 export async function getTravelCase(
@@ -370,6 +309,7 @@ export async function getTravelCase(
     .limit(1);
   if (!focus || !isTravelRequest(focus)) return { kind: "missing" };
 
+  const { findPlace } = await import("@/lib/places");
   const [membership] = await db
     .select({ teamId: teamMembers.teamId })
     .from(teamMembers)
@@ -391,14 +331,17 @@ export async function getTravelCase(
       value: {
         focusUserId: focusId,
         team: null,
-        members: await withPlaces([
-          toMember(focus, {
-            userId: focusId,
-            name: user?.name ?? "",
-            email: user?.email ?? focus.email ?? "",
-            applicationStatus: user?.applicationStatus ?? "pending",
-          }),
-        ]),
+        members: withPlaces(
+          [
+            toMember(focus, {
+              userId: focusId,
+              name: user?.name ?? "",
+              email: user?.email ?? focus.email ?? "",
+              applicationStatus: user?.applicationStatus ?? "pending",
+            }),
+          ],
+          findPlace,
+        ),
       },
     };
   }
@@ -440,7 +383,7 @@ export async function getTravelCase(
           marsAnswer: member.marsAnswer,
         })),
       },
-      members: await withPlaces(members),
+      members: withPlaces(members, findPlace),
     },
   };
 }
