@@ -100,6 +100,7 @@ export type TravelRow = {
   decision: "approved" | "rejected" | null;
   approvedAmount: number | null;
   applicationStatus: string;
+  applicationType: string | null;
   teamId: string | null;
   teamName: string | null;
   rsvp: boolean;
@@ -122,6 +123,7 @@ export async function getTravelRows(): Promise<TravelRow[]> {
       travelDecision: hackerApplications.travelDecision,
       travelApprovedAmount: hackerApplications.travelApprovedAmount,
       applicationStatus: users.applicationStatus,
+      applicationType: hackerApplications.applicationType,
       teamId: teams.id,
       teamName: teams.name,
       hasRsvp: sql<boolean>`EXISTS (SELECT 1 FROM "rsvp" WHERE "rsvp"."userId" = ${hackerApplications.userId})`,
@@ -147,6 +149,7 @@ export async function getTravelRows(): Promise<TravelRow[]> {
       decision: asDecision(row.travelDecision),
       approvedAmount: row.travelApprovedAmount,
       applicationStatus: row.applicationStatus,
+      applicationType: row.applicationType,
       teamId: row.teamId,
       teamName: row.teamName,
       rsvp: flagged(row.hasRsvp),
