@@ -53,6 +53,7 @@ async function acceptUser(email: string) {
         .set({
           applicationStatus: "accepted",
           acceptedAt: new Date(),
+          decisionEmailSent: true,
         })
         .where(eq(users.id, existingUser.id));
 

@@ -14,9 +14,10 @@ import ApplicationStatusModal from "./ApplicationStatusModal";
 type Props = {
   hacker: HackerApplicationsSelectData;
   status: ApplicationStatus;
+  emailSent?: boolean;
 };
 
-const ApplicationActions = ({ hacker, status }: Props) => {
+const ApplicationActions = ({ hacker, status, emailSent = false }: Props) => {
   return (
     <div className="flex h-fit w-full max-w-screen-md flex-col gap-5 rounded-lg border bg-background p-6 md:p-8 xl:max-w-sm xl:gap-6">
       <div className="flex items-center justify-between">
@@ -44,6 +45,7 @@ const ApplicationActions = ({ hacker, status }: Props) => {
           name={hacker.firstName + " " + hacker.lastName}
           email={hacker.email}
           status={status}
+          emailSent={emailSent}
         >
           <Button className="group w-full gap-2 text-base transition-all">
             <RefreshCcw className="size-4 transition-transform group-hover:rotate-180" />

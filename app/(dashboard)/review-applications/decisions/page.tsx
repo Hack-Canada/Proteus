@@ -77,6 +77,7 @@ export default async function AdminApplicationsPage(
         averageRating: hackerApplications.averageRating,
         normalizedAvgRating: hackerApplications.normalizedAvgRating,
         internalResult: hackerApplications.internalResult,
+        decisionEmailSent: users.decisionEmailSent,
         userId: hackerApplications.userId,
         lastNormalizedAt: hackerApplications.lastNormalizedAt,
         // Calculate confidence score via subquery

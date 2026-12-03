@@ -107,6 +107,7 @@ const HackerPage = async (
               <ApplicationActions
                 hacker={hacker}
                 status={hackerUser.applicationStatus as ApplicationStatus}
+                emailSent={hackerUser.decisionEmailSent === true}
               />
             </div>
           </>

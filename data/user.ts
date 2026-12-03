@@ -1,5 +1,5 @@
 import { RESULTS_PER_PAGE } from "@/lib/constants";
-import { db } from "@/lib/db";
+import { db, ensureDecisionEmailColumn } from "@/lib/db";
 import { users, accounts } from "@/lib/db/schema";
 import { and, count, desc, eq, ilike, or } from "drizzle-orm";
 
@@ -22,6 +22,7 @@ export const getUserById: (id: string) => Promise<UserWithAccounts | null> = asy
   id: string,
 ): Promise<UserWithAccounts | null> => {
   try {
+    await ensureDecisionEmailColumn();
     const [user] = await db.select().from(users).where(eq(users.id, id));
     if (!user) return null;
 

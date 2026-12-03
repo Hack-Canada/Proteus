@@ -56,6 +56,7 @@ export async function acceptApplicant(applicantData: ApplicantData) {
         .set({
           applicationStatus: "accepted",
           acceptedAt: new Date(),
+          decisionEmailSent: true,
         })
         .where(eq(users.id, applicantData.userId));
 

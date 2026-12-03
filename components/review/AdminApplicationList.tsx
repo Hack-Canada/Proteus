@@ -32,6 +32,7 @@ interface Application {
   averageRating: number | null;
   normalizedAvgRating: number | null;
   internalResult: string | null;
+  decisionEmailSent: boolean | null;
   userId: string;
   confidence: number;
   lastNormalizedAt: Date | null;
@@ -291,6 +292,7 @@ export default function AdminApplicationList({
                       name={`${application.firstName} ${application.lastName}`}
                       email={application.email ?? ""}
                       status={application.internalResult as ApplicationStatus}
+                      emailSent={application.decisionEmailSent === true}
                     >
                       <ApplicationStatusModalTrigger
                         status={application.internalResult as ApplicationStatus}
