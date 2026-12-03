@@ -4,15 +4,8 @@ import { getCurrentUser } from "@/auth";
 import Container from "@/components/Container";
 import PageBanner from "@/components/PageBanner";
 import TravelCharts from "@/components/reimbursements/TravelCharts";
+import TravelRequests from "@/components/reimbursements/TravelRequests";
 import { Button } from "@/components/ui/button";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import {
   bandTotals,
   bucketTotals,
@@ -26,6 +19,7 @@ import { cad, formatKm } from "@/lib/travel";
 import { isAdmin } from "@/lib/utils";
 import { ChevronRight, UsersRound } from "lucide-react";
 import Link from "next/link";
+import PriorYearMark from "@/components/PriorYearMark";
 import { redirect } from "next/navigation";
 
 export const metadata: Metadata = { title: "Reimbursements" };
@@ -102,97 +96,30 @@ export default async function ReimbursementsPage() {
           <p className="text-sm text-muted-foreground">No travel requests yet.</p>
         )}
 
-        <div className="space-y-6">
+        <div className="space-y-3">
           {bands.map((group) => (
-            <div key={group.band.label}>
-              <div className="mb-1 flex items-baseline justify-between gap-3 text-xs uppercase tracking-wide text-muted-foreground">
-                <span>
+            <details key={group.band.label} className="group/band">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-xs uppercase tracking-wide text-muted-foreground [&::-webkit-details-marker]:hidden">
+                <span className="inline-flex items-center gap-2">
+                  <ChevronRight className="size-4 shrink-0 transition-transform group-open/band:rotate-90" />
                   {group.band.label}
                   {group.band.label !== "Unknown" && ` · ${group.band.range}`}
                 </span>
                 <span className="tabular-nums normal-case tracking-normal">
                   {group.people} {group.people === 1 ? "person" : "people"} · {cad(group.asked)}
                 </span>
-              </div>
-              <ul className="divide-y rounded-2xl border dark:divide-white/[0.06] dark:border-white/[0.06]">
+              </summary>
+              <ul className="mt-1 divide-y rounded-2xl border dark:divide-white/[0.06] dark:border-white/[0.06]">
                 {group.places.map((place) => (
                   <PlaceRow key={place.key} place={place} />
                 ))}
               </ul>
-            </div>
+            </details>
           ))}
         </div>
       </section>
 
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Name</TableHead>
-            <TableHead>Team</TableHead>
-            <TableHead>From</TableHead>
-            <TableHead>Distance</TableHead>
-            <TableHead>Requested</TableHead>
-            <TableHead>Decision</TableHead>
-            <TableHead>Approved</TableHead>
-            <TableHead>Application</TableHead>
-            <TableHead>RSVP</TableHead>
-            <TableHead>Check-in</TableHead>
-            <TableHead />
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {rows.map((row) => (
-            <TableRow key={row.userId}>
-              <TableCell>
-                <Link
-                  href={`/applications/${row.userId}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="underline-offset-4 hover:underline"
-                >
-                  {row.name}
-                </Link>
-              </TableCell>
-              <TableCell>
-                {row.teamId ? (
-                  <Link href={`/teams/${row.teamId}`} className="underline-offset-4 hover:underline">
-                    {row.teamName}
-                  </Link>
-                ) : (
-                  "Solo"
-                )}
-              </TableCell>
-              <TableCell title={row.travelFrom ?? undefined}>
-                {row.place?.label ?? row.travelFrom ?? "—"}
-              </TableCell>
-              <TableCell className="whitespace-nowrap">
-                {formatKm(row.place?.km ?? null)}
-                <span className="block text-xs text-muted-foreground">{row.band}</span>
-              </TableCell>
-              <TableCell>{cad(row.requested)}</TableCell>
-              <TableCell className="capitalize">{row.decision ?? "Pending"}</TableCell>
-              <TableCell>
-                {row.decision === "approved" && row.approvedAmount != null
-                  ? cad(row.approvedAmount)
-                  : "—"}
-              </TableCell>
-              <TableCell className="capitalize">
-                {row.applicationStatus.replaceAll("_", " ")}
-              </TableCell>
-              <TableCell>{row.rsvp ? "Yes" : "No"}</TableCell>
-              <TableCell>{row.checkedIn ? "Yes" : "No"}</TableCell>
-              <TableCell>
-                <Link
-                  href={`/reimbursements/review?userId=${row.userId}`}
-                  className="text-primary underline-offset-4 hover:underline"
-                >
-                  {row.decision ? "Edit" : "Review"}
-                </Link>
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+      <TravelRequests rows={rows} />
     </Container>
   );
 }
@@ -229,7 +156,10 @@ function PlaceRow({ place }: { place: PlaceGroup }) {
                 href={`/reimbursements/review?userId=${row.userId}`}
                 className="flex items-center gap-3 rounded-xl px-2 py-1.5 text-sm hover:bg-accent/40"
               >
-                <span className="min-w-0 flex-1 truncate">{row.name}</span>
+                <span className="inline-flex min-w-0 flex-1 items-center gap-1.5">
+                  <span className="truncate">{row.name}</span>
+                  <PriorYearMark mark={row.priorMark} />
+                </span>
                 {row.teamName && (
                   <span className="hidden max-w-40 truncate rounded-full bg-muted px-2 py-0.5 text-xs sm:inline">
                     {row.teamName}

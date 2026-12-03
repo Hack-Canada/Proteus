@@ -4,11 +4,13 @@ import { getTeamById, type ApplicationTeam } from "@/data/teams";
 import { db } from "@/lib/db";
 import {
   hackerApplications,
+  priorYear,
   teamMembers,
   teams,
   users,
   type HackerApplicationsSelectData,
 } from "@/lib/db/schema";
+import { priorYearLabel, type PriorYearMarkInfo } from "@/lib/prior-year";
 import type { Place } from "@/lib/places";
 import {
   AMOUNT_BUCKETS,
@@ -100,10 +102,12 @@ export type TravelRow = {
   decision: "approved" | "rejected" | null;
   approvedAmount: number | null;
   applicationStatus: string;
+  applicationType: string | null;
   teamId: string | null;
   teamName: string | null;
   rsvp: boolean;
   checkedIn: boolean;
+  priorMark: PriorYearMarkInfo | null;
 };
 
 function flagged(value: unknown) {
@@ -122,15 +126,24 @@ export async function getTravelRows(): Promise<TravelRow[]> {
       travelDecision: hackerApplications.travelDecision,
       travelApprovedAmount: hackerApplications.travelApprovedAmount,
       applicationStatus: users.applicationStatus,
+      applicationType: hackerApplications.applicationType,
       teamId: teams.id,
       teamName: teams.name,
       hasRsvp: sql<boolean>`EXISTS (SELECT 1 FROM "rsvp" WHERE "rsvp"."userId" = ${hackerApplications.userId})`,
       hasCheckIn: sql<boolean>`EXISTS (SELECT 1 FROM "checkIn" WHERE "checkIn"."userId" = ${hackerApplications.userId} AND "checkIn"."eventName" = 'hackathon-check-in')`,
+      priorEmail: priorYear.email,
+      priorStatus: priorYear.status,
+      priorRsvped: priorYear.rsvped,
+      priorCheckedIn: priorYear.checkedIn,
     })
     .from(hackerApplications)
     .innerJoin(users, eq(users.id, hackerApplications.userId))
     .leftJoin(teamMembers, eq(teamMembers.userId, hackerApplications.userId))
     .leftJoin(teams, eq(teams.id, teamMembers.teamId))
+    .leftJoin(
+      priorYear,
+      sql`lower(trim(${hackerApplications.email})) = ${priorYear.email}`,
+    )
     .where(eligible)
     .orderBy(asc(hackerApplications.updatedAt), asc(hackerApplications.userId));
 
@@ -147,10 +160,18 @@ export async function getTravelRows(): Promise<TravelRow[]> {
       decision: asDecision(row.travelDecision),
       approvedAmount: row.travelApprovedAmount,
       applicationStatus: row.applicationStatus,
+      applicationType: row.applicationType,
       teamId: row.teamId,
       teamName: row.teamName,
       rsvp: flagged(row.hasRsvp),
       checkedIn: flagged(row.hasCheckIn),
+      priorMark: row.priorEmail
+        ? priorYearLabel({
+            status: row.priorStatus ?? "",
+            rsvped: flagged(row.priorRsvped),
+            checkedIn: flagged(row.priorCheckedIn),
+          })
+        : null,
     };
   });
 }

@@ -341,6 +341,16 @@ export const checkIns = pgTable("checkIn", {
 export type CheckIn = typeof checkIns.$inferSelect;
 export type NewCheckIn = typeof checkIns.$inferInsert;
 
+// Snapshot of last year's submitted applicants, keyed by normalized email.
+export const priorYear = pgTable("priorYear", {
+  email: text("email").primaryKey(),
+  status: text("status").notNull(),
+  rsvped: boolean("rsvped").notNull(),
+  checkedIn: boolean("checkedIn").notNull(),
+});
+
+export type PriorYear = typeof priorYear.$inferSelect;
+
 export const challenges = pgTable("challenges", {
   id: text("id")
     .primaryKey()

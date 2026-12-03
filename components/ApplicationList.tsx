@@ -14,10 +14,13 @@ import {
 import { hackerApplications, users } from "@/lib/db/schema";
 import { trackLabel } from "@/config/apply";
 import ApplicationStatusModal from "./ApplicationStatusModal";
+import PriorYearMark from "./PriorYearMark";
+import type { PriorYearMarkInfo } from "@/lib/prior-year";
 
 type HackerWithUser = {
   user: typeof users.$inferSelect;
   hackerApplication: typeof hackerApplications.$inferSelect;
+  priorMark?: PriorYearMarkInfo | null;
 };
 
 type Props = {
@@ -59,7 +62,10 @@ const HackerList = ({ applications }: Props) => {
               </Link>
             </TableCell>
             <TableCell className="py-4 font-medium">
-              {app.hackerApplication.firstName} {app.hackerApplication.lastName}
+              <span className="inline-flex items-center gap-1.5">
+                {app.hackerApplication.firstName} {app.hackerApplication.lastName}
+                <PriorYearMark mark={app.priorMark} />
+              </span>
             </TableCell>
             <TableCell className="py-4">
               <ApplicationStatusModal

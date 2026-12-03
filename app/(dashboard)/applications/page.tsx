@@ -12,6 +12,7 @@ import {
 import PaginationControls from "@/components/PaginationControls";
 import { RESULTS_PER_PAGE } from "@/lib/constants";
 import ApplicationList from "@/components/ApplicationList";
+import { priorMarkFor, priorYearByEmails } from "@/lib/prior-year";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/auth";
 import { ApplicationSearch } from "@/components/search/ApplicationSearch";
@@ -74,6 +75,16 @@ const ApplicationsPage = async (props: ApplicationsPageProps) => {
     ),
   ]);
 
+  const prior = applications
+    ? await priorYearByEmails(
+        applications.map((app) => app.hackerApplication.email),
+      )
+    : null;
+  const listed = applications?.map((app) => ({
+    ...app,
+    priorMark: priorMarkFor(prior, app.hackerApplication.email),
+  }));
+
   return (
     <Container className="space-y-10">
       <PageBanner subheading="A list of all applications in the database. Manage application statuses here or click the external link icon to view full application details." />
@@ -91,12 +102,12 @@ const ApplicationsPage = async (props: ApplicationsPageProps) => {
         </section>
 
         <section aria-label="Applications List" className="space-y-6">
-          {applications && (
+          {listed && (
             <>
-              {applications.length ? (
+              {listed.length ? (
                 <p className="text-sm font-medium text-muted-foreground max-md:text-center">
                   Displaying applications {start + 1} -{" "}
-                  {start + applications.length} from{" "}
+                  {start + listed.length} from{" "}
                   <span className="text-foreground">
                     {totalResultApplications}
                   </span>{" "}
@@ -109,10 +120,10 @@ const ApplicationsPage = async (props: ApplicationsPageProps) => {
               )}
 
               <div className="overflow-hidden rounded-xl border bg-card shadow-sm transition-all duration-200 hover:shadow-md">
-                <ApplicationList applications={applications} />
+                <ApplicationList applications={listed} />
               </div>
 
-              {applications.length > 0 && (
+              {listed.length > 0 && (
                 <PaginationControls
                   totalNumOfUsers={totalResultApplications}
                   search={params.toString()}

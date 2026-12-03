@@ -21,6 +21,8 @@ import { ExternalLink, RefreshCw, AlertCircle, CheckCircle2, Clock, UserCheck, U
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { trackLabel } from "@/config/apply";
+import PriorYearMark from "@/components/PriorYearMark";
+import type { PriorYearMarkInfo } from "@/lib/prior-year";
 
 interface Application {
   id: string;
@@ -36,6 +38,7 @@ interface Application {
   userId: string;
   confidence: number;
   lastNormalizedAt: Date | null;
+  priorMark?: PriorYearMarkInfo | null;
 }
 
 interface StatusCounts {
@@ -276,6 +279,7 @@ export default function AdminApplicationList({
                       rel="noopener noreferrer"
                     >
                       {application.firstName} {application.lastName}
+                      <PriorYearMark mark={application.priorMark} />
                       <ExternalLink size={16} />
                       <span className="absolute inset-x-0 -bottom-0.5 h-0.5 origin-left scale-x-0 bg-foreground transition-transform group-hover:scale-x-100"></span>
                     </Link>
