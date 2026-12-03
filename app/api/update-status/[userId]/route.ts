@@ -60,18 +60,15 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ userId:
       });
     }
 
-    // Check if the user has already been accepted or rejected
-    if (["accepted", "rejected"].includes(existingUser.applicationStatus)) {
+    if (existingUser.decisionEmailSent === true) {
       return NextResponse.json({
         success: false,
         message:
-          "User status cannot be updated. They have already been accepted or rejected and have received an email.",
+          "A decision email was already sent, so this status can't be changed here.",
       });
     }
 
-    // Check if the user status CAN be updated in the first place
-    // The status can only be updated if the status is pending or waitlisted
-    if (!["pending", "waitlisted"].includes(existingUser.applicationStatus)) {
+    if (!["pending", "waitlisted", "accepted", "rejected"].includes(existingUser.applicationStatus)) {
       return NextResponse.json({
         success: false,
         message:
@@ -81,6 +78,7 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ userId:
 
     const wantsEmail = status === "accepted" || status === "rejected";
     const emailGate = wantsEmail ? await canSendEmail() : null;
+    const willSend = Boolean(wantsEmail && emailGate?.ok);
 
     await db.transaction(async (tx) => {
       // Create audit log for the status change
@@ -91,7 +89,7 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ userId:
           entityType: "user",
           entityId: userId,
           previousValue: { applicationStatus: existingUser.applicationStatus },
-          newValue: { applicationStatus: status },
+          newValue: { applicationStatus: status, decisionEmailSent: willSend },
           metadata: {
             description: `${existingApplication.firstName}'s application was ${status} by ${currentUser.name || currentUser.email}`,
             updatedBy: currentUser.email,
@@ -106,6 +104,7 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ userId:
         .set({
           applicationStatus: status,
           acceptedAt: status === "accepted" ? new Date() : null,
+          decisionEmailSent: wantsEmail ? willSend : null,
         })
         .where(eq(users.id, existingUser.id));
 
@@ -136,7 +135,9 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ userId:
     return NextResponse.json({
       success: true,
       message: `User status updated successfully. ${existingApplication.firstName} now has the status of '${status}'.${
-        wantsEmail && !emailGate?.ok ? " No email was sent. Turn the email switch on in Settings, send, then turn it off." : ""
+        wantsEmail && !emailGate?.ok
+          ? " No email was sent, so this status can still be changed. Turn the email switch on and set the status again to send it."
+          : ""
       }`,
       data: { status },
     });

@@ -4,7 +4,7 @@ import { z } from "zod";
 import { NextRequest, NextResponse } from "next/server";
 import { hackerApplications, users } from "@/lib/db/schema";
 import { db } from "@/lib/db";
-import { eq, inArray, and } from "drizzle-orm";
+import { and, eq, inArray, isNull, or } from "drizzle-orm";
 import { canSendEmail } from "@/lib/email-switch";
 import { sendAcceptanceEmail, sendRejectionEmail } from "@/lib/ses";
 import { createAuditLog } from "@/lib/db/queries/audit-log";
@@ -51,7 +51,13 @@ export async function POST(
       .where(
         and(
           inArray(users.id, userIds),
-          inArray(users.applicationStatus, ["pending", "waitlisted"]),
+          or(
+            inArray(users.applicationStatus, ["pending", "waitlisted"]),
+            and(
+              inArray(users.applicationStatus, ["accepted", "rejected"]),
+              or(eq(users.decisionEmailSent, false), isNull(users.decisionEmailSent)),
+            ),
+          ),
         ),
       );
 
@@ -72,6 +78,7 @@ export async function POST(
         .set({
           applicationStatus: status,
           acceptedAt: status === "accepted" ? new Date() : null,
+          decisionEmailSent: status === "accepted" || status === "rejected" ? false : null,
         })
         .where(inArray(users.id, eligibleIds));
 
@@ -107,8 +114,15 @@ export async function POST(
       for (const user of eligibleUsers) {
         try {
           const response = await sendEmail(user.name.split(" ")[0], user.email);
-          if (response.error) failCount++;
-          else successCount++;
+          if (response.error) {
+            failCount++;
+            continue;
+          }
+          await db
+            .update(users)
+            .set({ decisionEmailSent: true })
+            .where(eq(users.id, user.id));
+          successCount++;
         } catch {
           failCount++;
         }
@@ -121,7 +135,7 @@ export async function POST(
       success: true,
       message: `Bulk update complete. ${successCount} updated successfully${failCount > 0 ? `, ${failCount} email(s) failed` : ""}.${
         wantsEmail && !emailGate?.ok
-          ? " No emails were sent. Turn the email switch on in Settings, send, then turn it off."
+          ? " No emails were sent, so these statuses can still be changed. Turn the email switch on and set the status again to send them."
           : ""
       }`,
       data: { successCount, failCount, total: eligibleUsers.length },

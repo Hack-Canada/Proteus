@@ -22,6 +22,7 @@ type Props = {
   userId: string;
   name: string | null;
   email: string | null;
+  emailSent?: boolean;
 };
 
 const ApplicationStatusModal = ({
@@ -30,6 +31,7 @@ const ApplicationStatusModal = ({
   name,
   email,
   userId,
+  emailSent = false,
 }: Props) => {
   const [isOpen, setIsOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -69,6 +71,11 @@ const ApplicationStatusModal = ({
     });
   };
 
+  const decided = status === "accepted" || status === "rejected";
+  const locked = decided && emailSent;
+  const canUpdate =
+    status === "pending" || status === "waitlisted" || (decided && !emailSent);
+
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>{children}</DialogTrigger>
@@ -85,8 +92,11 @@ const ApplicationStatusModal = ({
             <DialogHeader>
               <DialogTitle>Update Status</DialogTitle>
               <DialogDescription className="py-2">
-                This action will trigger an automatic email notification and
-                cannot be undone.
+                {locked
+                  ? "A decision email was sent for this status, so it can't be changed here."
+                  : decided
+                    ? "No decision email was sent, so this status can still be changed."
+                    : "Accept and reject send an email when the email switch is on. Waitlist does not."}
               </DialogDescription>
             </DialogHeader>
 
@@ -135,15 +145,14 @@ const ApplicationStatusModal = ({
               </div>
             </div>
 
-            {(status === "accepted" || status === "rejected") && (
+            {locked && (
               <div className="py-2 text-center text-sm text-muted-foreground">
                 <p>
-                  Since the user has already received an email, their status
-                  cannot be updated at this time.
+                  This person already received the decision email, so the status
+                  stays as it is.
                 </p>
                 <p className="mb-4 py-2">
-                  To undo the action, please contact the user and update the
-                  status manually in the database as needed.
+                  To undo it, contact them and update the status in the database.
                 </p>
 
                 <Button asChild className="w-full">
@@ -152,7 +161,7 @@ const ApplicationStatusModal = ({
               </div>
             )}
 
-            {(status === "pending" || status === "waitlisted") && (
+            {canUpdate && (
               <div className="flex flex-col gap-4 text-center text-muted-foreground">
                 <hr className="border-t-2" />
 
@@ -188,7 +197,7 @@ const ApplicationStatusModal = ({
                   </Button>
                 </div>
 
-                {status === "pending" && (
+                {status !== "waitlisted" && (
                   <>
                     <Button
                       disabled={isPending}

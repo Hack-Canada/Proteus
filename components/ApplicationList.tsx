@@ -67,6 +67,7 @@ const HackerList = ({ applications }: Props) => {
                 name={app.hackerApplication.firstName || app.user.name}
                 email={app.hackerApplication.email || app.user.email || ""}
                 status={app.user.applicationStatus as ApplicationStatus}
+                emailSent={app.user.decisionEmailSent === true}
               >
                 <ApplicationStatusModalTrigger
                   status={app.user.applicationStatus as ApplicationStatus}

@@ -1,4 +1,5 @@
 import { Pool } from "@neondatabase/serverless";
+import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/neon-serverless";
 
 import * as schema from "./schema";
@@ -18,4 +19,13 @@ export const db = globalThis._db || drizzle(pool, { schema });
 
 if (process.env.NODE_ENV !== "production") {
   globalThis._db = db;
+}
+
+let decisionEmailColumn: Promise<unknown> | null = null;
+
+export function ensureDecisionEmailColumn() {
+  decisionEmailColumn ??= db.execute(sql`
+    ALTER TABLE "user" ADD COLUMN IF NOT EXISTS "decisionEmailSent" boolean
+  `);
+  return decisionEmailColumn;
 }
