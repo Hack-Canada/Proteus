@@ -25,6 +25,8 @@ import Link from "next/link";
 import { HackerApplicationsSelectData } from "@/lib/db/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import InfoRow from "./InfoRow";
+import PriorYearMark from "./PriorYearMark";
+import { priorMarkFor, priorYearByEmails } from "@/lib/prior-year";
 import { NORMAL_PROMPTS, TEAM_PROMPTS, trackLabel } from "@/config/apply";
 import type { ApplicationTeam } from "@/data/teams";
 
@@ -69,7 +71,7 @@ function externalLink(href: string, label: string) {
 const yesNo = (value: boolean | null) => (value ? "Yes" : "No");
 const agreed = (value: boolean | null) => (value ? "Agreed" : "Not agreed");
 
-const ApplicationInfo = ({
+const ApplicationInfo = async ({
   hacker,
   hideBackgroundInfo,
   team,
@@ -87,6 +89,11 @@ const ApplicationInfo = ({
       </Card>
     );
   }
+
+  const priorMark = priorMarkFor(
+    await priorYearByEmails([hacker.email]),
+    hacker.email,
+  );
 
   return (
     <Card className="w-full bg-gradient-to-br from-background via-background/80 to-background">
@@ -112,11 +119,14 @@ const ApplicationInfo = ({
           <InfoRow
             label="Name"
             value={
-              hacker.firstName || hacker.lastName ? (
-                `${hacker.firstName || ""} ${hacker.lastName || ""}`.trim()
-              ) : (
-                <EmptyValue />
-              )
+              <span className="inline-flex items-center gap-1.5">
+                {hacker.firstName || hacker.lastName ? (
+                  `${hacker.firstName || ""} ${hacker.lastName || ""}`.trim()
+                ) : (
+                  <EmptyValue />
+                )}
+                <PriorYearMark mark={priorMark} />
+              </span>
             }
             icon={<UserIcon className="size-4" />}
           />

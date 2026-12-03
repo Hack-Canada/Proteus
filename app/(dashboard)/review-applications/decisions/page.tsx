@@ -20,6 +20,7 @@ import {
   CONFIDENCE_WEIGHTS,
   MAX_REVIEWS_FOR_CONFIDENCE,
 } from "@/lib/normalization/config";
+import { priorMarkFor, priorYearByEmails } from "@/lib/prior-year";
 
 interface AdminApplicationsPageProps {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
@@ -163,6 +164,12 @@ export default async function AdminApplicationsPage(
       }),
   ]);
 
+  const prior = await priorYearByEmails(applications.map((app) => app.email));
+  const listed = applications.map((app) => ({
+    ...app,
+    priorMark: priorMarkFor(prior, app.email),
+  }));
+
   return (
     <Container className="space-y-6 md:space-y-10">
       <PageBanner
@@ -172,18 +179,18 @@ export default async function AdminApplicationsPage(
       />
 
       <div className="space-y-4 md:space-y-6">
-        {applications.length > 0 && (
+        {listed.length > 0 && (
           <p className="text-sm font-medium text-muted-foreground max-md:text-center">
-            Displaying users {start + 1} - {start + applications.length} from{" "}
+            Displaying users {start + 1} - {start + listed.length} from{" "}
             <span className="text-foreground">{totalApplications}</span> users
           </p>
         )}
 
         <div className="space-y-6">
-          {applications.length > 0 ? (
+          {listed.length > 0 ? (
             <>
               <AdminApplicationList
-                applications={applications}
+                applications={listed}
                 lastNormalizedAt={lastNormalizedAt}
                 statusCounts={statusCounts}
               />

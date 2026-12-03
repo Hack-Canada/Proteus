@@ -16,6 +16,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { UserStatusBadge } from "./search/UserStatusBadge";
 import InfoRow from "./InfoRow";
 import EmergencyContactInfo from "./EmergencyContactInfo";
+import PriorYearMark from "./PriorYearMark";
+import { priorMarkFor, priorYearByEmails } from "@/lib/prior-year";
 
 type Props = {
   user: UserWithAccounts;
@@ -37,6 +39,11 @@ const UserInfo = async ({ user, team, checkedIn, rsvpDetails }: Props) => {
     );
   }
 
+  const priorMark = priorMarkFor(
+    await priorYearByEmails([user.email]),
+    user.email,
+  );
+
   return (
     <Card className="w-full bg-gradient-to-br from-background via-background/80 to-background">
       <CardHeader>
@@ -53,7 +60,12 @@ const UserInfo = async ({ user, team, checkedIn, rsvpDetails }: Props) => {
           />
           <InfoRow
             label="Full Name"
-            value={user.name}
+            value={
+              <span className="inline-flex items-center gap-1.5">
+                {user.name}
+                <PriorYearMark mark={priorMark} />
+              </span>
+            }
             icon={<UserIcon className="size-4" />}
           />
           <InfoRow
