@@ -19,8 +19,8 @@ import {
   ilike,
   or,
   sql,
-  isNotNull,
 } from "drizzle-orm";
+import { emailVerifiedWhere } from "@/lib/email-verified";
 
 export type PointsTransactionMetadata = {
   type?:
@@ -34,23 +34,35 @@ export type PointsTransactionMetadata = {
   originalTransactionId?: string;
 };
 
+type CheckedInUserFilters = {
+  search?: string;
+  emailVerified?: string;
+};
+
+function checkedInUserConditions(filters?: CheckedInUserFilters) {
+  const conditions = [];
+
+  if (filters?.search) {
+    conditions.push(
+      or(
+        ilike(users.name, `%${filters.search}%`),
+        ilike(users.email, `%${filters.search}%`),
+      ),
+    );
+  }
+
+  const verified = emailVerifiedWhere(filters?.emailVerified);
+  if (verified) conditions.push(verified);
+
+  return conditions;
+}
+
 export const getCheckedInUsersWithBalance = async (
   offsetAmt: number,
-  filters?: {
-    search?: string;
-  },
+  filters?: CheckedInUserFilters,
 ) => {
   try {
-    const conditions = [];
-
-    if (filters?.search) {
-      conditions.push(
-        or(
-          ilike(users.name, `%${filters.search}%`),
-          ilike(users.email, `%${filters.search}%`),
-        ),
-      );
-    }
+    const conditions = checkedInUserConditions(filters);
 
     const checkedInUserIds = db
       .selectDistinct({ userId: checkIns.userId })
@@ -81,20 +93,11 @@ export const getCheckedInUsersWithBalance = async (
   }
 };
 
-export const getNumCheckedInUsersWithBalance = async (filters?: {
-  search?: string;
-}) => {
+export const getNumCheckedInUsersWithBalance = async (
+  filters?: CheckedInUserFilters,
+) => {
   try {
-    const conditions = [];
-
-    if (filters?.search) {
-      conditions.push(
-        or(
-          ilike(users.name, `%${filters.search}%`),
-          ilike(users.email, `%${filters.search}%`),
-        ),
-      );
-    }
+    const conditions = checkedInUserConditions(filters);
 
     const checkedInUserIds = db
       .selectDistinct({ userId: checkIns.userId })

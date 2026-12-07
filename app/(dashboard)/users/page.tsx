@@ -32,6 +32,7 @@ const UsersPage = async (props: UsersPageProps) => {
     name: searchParams["name"] as string,
     email: searchParams["email"] as string,
     status: searchParams["status"] as string,
+    emailVerified: searchParams["emailVerified"] as string,
   });
 
   return (

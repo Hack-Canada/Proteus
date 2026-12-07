@@ -2,23 +2,35 @@ import { RESULTS_PER_PAGE } from "@/lib/constants";
 import { db } from "@/lib/db";
 import { checkIns, users } from "@/lib/db/schema";
 import { and, count, desc, eq, ilike } from "drizzle-orm";
+import { emailVerifiedWhere } from "@/lib/email-verified";
+
+export type CheckInListFilters = {
+  name?: string;
+  eventName?: string;
+  emailVerified?: string;
+};
+
+function checkInWhere(filters?: CheckInListFilters) {
+  const conditions = [];
+
+  if (filters?.name) {
+    conditions.push(ilike(users.name, `%${filters.name}%`));
+  }
+  if (filters?.eventName && filters.eventName !== "all") {
+    conditions.push(eq(checkIns.eventName, filters.eventName));
+  }
+
+  const verified = emailVerifiedWhere(filters?.emailVerified);
+  if (verified) conditions.push(verified);
+
+  return conditions.length > 0 ? and(...conditions) : undefined;
+}
 
 export const getCheckIns = async (
   offsetAmt: number,
-  filters?: {
-    name?: string;
-    eventName?: string;
-  },
+  filters?: CheckInListFilters,
 ) => {
   try {
-    const conditions = [];
-
-    if (filters?.name) {
-      conditions.push(ilike(users.name, `%${filters.name}%`));
-    }
-    if (filters?.eventName && filters.eventName !== "all") {
-      conditions.push(eq(checkIns.eventName, filters.eventName));
-    }
 
     return await db
       .select({
@@ -29,7 +41,7 @@ export const getCheckIns = async (
       })
       .from(checkIns)
       .innerJoin(users, eq(users.id, checkIns.userId))
-      .where(conditions.length > 0 ? and(...conditions) : undefined)
+      .where(checkInWhere(filters))
       .limit(RESULTS_PER_PAGE)
       .offset(offsetAmt)
       .orderBy(desc(checkIns.createdAt));
@@ -39,25 +51,13 @@ export const getCheckIns = async (
   }
 };
 
-export const getNumCheckIns = async (filters?: {
-  name?: string;
-  eventName?: string;
-}) => {
+export const getNumCheckIns = async (filters?: CheckInListFilters) => {
   try {
-    const conditions = [];
-
-    if (filters?.name) {
-      conditions.push(ilike(users.name, `%${filters.name}%`));
-    }
-    if (filters?.eventName && filters.eventName !== "all") {
-      conditions.push(eq(checkIns.eventName, filters.eventName));
-    }
-
     const [result] = await db
       .select({ count: count() })
       .from(checkIns)
       .innerJoin(users, eq(users.id, checkIns.userId))
-      .where(conditions.length > 0 ? and(...conditions) : undefined);
+      .where(checkInWhere(filters));
 
     return result.count;
   } catch (error) {
@@ -101,19 +101,10 @@ export const getCheckInStats = async () => {
   }
 };
 
-export const getAllCheckInsForDownload = async (filters?: {
-  name?: string;
-  eventName?: string;
-}) => {
+export const getAllCheckInsForDownload = async (
+  filters?: CheckInListFilters,
+) => {
   try {
-    const conditions = [];
-
-    if (filters?.name) {
-      conditions.push(ilike(users.name, `%${filters.name}%`));
-    }
-    if (filters?.eventName && filters.eventName !== "all") {
-      conditions.push(eq(checkIns.eventName, filters.eventName));
-    }
 
     return await db
       .select({
@@ -127,7 +118,7 @@ export const getAllCheckInsForDownload = async (filters?: {
       })
       .from(checkIns)
       .innerJoin(users, eq(users.id, checkIns.userId))
-      .where(conditions.length > 0 ? and(...conditions) : undefined)
+      .where(checkInWhere(filters))
       .orderBy(desc(checkIns.createdAt));
   } catch (error) {
     console.log("Error fetching all check-ins for download", error);

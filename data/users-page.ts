@@ -9,6 +9,7 @@ interface GetUsersProps {
   name?: string;
   email?: string;
   status?: string;
+  emailVerified?: string;
 }
 
 export const getUsers = async ({
@@ -18,6 +19,7 @@ export const getUsers = async ({
   name = "",
   email = "",
   status = "all",
+  emailVerified = "all",
 }: GetUsersProps = {}) => {
   const start = (Number(page) - 1) * Number(perPage);
   const end = start + Number(perPage);
@@ -27,14 +29,17 @@ export const getUsers = async ({
   params.append("name", name.toString());
   params.append("email", email.toString());
   params.append("status", status.toString());
+  params.append("emailVerified", emailVerified.toString());
 
-  const totalUsers = (await getNumUsersSearch(role, name, email, status)) ?? 0;
+  const totalUsers =
+    (await getNumUsersSearch(role, name, email, status, emailVerified)) ?? 0;
   const users = (await getUsersSearch(
     role,
     name,
     email,
     status,
     start,
+    emailVerified,
   )) as User[];
 
   return {

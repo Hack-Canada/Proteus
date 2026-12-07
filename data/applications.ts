@@ -2,6 +2,7 @@ import { RESULTS_PER_PAGE } from "@/lib/constants";
 import { db } from "@/lib/db";
 import { applicationReviews, hackerApplications, users } from "@/lib/db/schema";
 import { and, asc, count, desc, ilike, eq } from "drizzle-orm";
+import { emailVerifiedWhere } from "@/lib/email-verified";
 
 export const getApplicationWithUserById = async (id: string) => {
   try {
@@ -86,6 +87,43 @@ export const getNumApplications = async () => {
   }
 };
 
+function applicationSearchConditions(
+  firstName: string | undefined,
+  lastName: string | undefined,
+  school: string | undefined,
+  levelOfStudy: string | undefined,
+  applicationType: string | undefined,
+  status: string | undefined,
+  emailVerified: string | undefined,
+) {
+  const conditions = [];
+
+  if (firstName)
+    conditions.push(
+      ilike(hackerApplications.firstName || "", `${firstName}%`),
+    );
+  if (lastName)
+    conditions.push(ilike(hackerApplications.lastName || "", `${lastName}%`));
+  if (school)
+    conditions.push(ilike(hackerApplications.school || "", `%${school}%`));
+  if (applicationType && applicationType !== "all") {
+    conditions.push(eq(hackerApplications.applicationType, applicationType));
+  }
+
+  if (levelOfStudy && levelOfStudy !== "all") {
+    conditions.push(eq(hackerApplications.levelOfStudy, levelOfStudy));
+  }
+
+  if (status && status !== "all") {
+    conditions.push(eq(users.applicationStatus, status));
+  }
+
+  const verified = emailVerifiedWhere(emailVerified);
+  if (verified) conditions.push(verified);
+
+  return conditions;
+}
+
 export const getApplicationsSearch = async (
   firstName: string | undefined,
   lastName: string | undefined,
@@ -93,30 +131,19 @@ export const getApplicationsSearch = async (
   levelOfStudy: string | undefined,
   applicationType: string | undefined,
   status: string | undefined,
+  emailVerified: string | undefined,
   offset: number,
 ) => {
   try {
-    const conditions = [];
-
-    if (firstName)
-      conditions.push(
-        ilike(hackerApplications.firstName || "", `${firstName}%`),
-      );
-    if (lastName)
-      conditions.push(ilike(hackerApplications.lastName || "", `${lastName}%`));
-    if (school)
-      conditions.push(ilike(hackerApplications.school || "", `%${school}%`));
-    if (applicationType && applicationType !== "all") {
-      conditions.push(eq(hackerApplications.applicationType, applicationType));
-    }
-
-    if (levelOfStudy && levelOfStudy !== "all") {
-      conditions.push(eq(hackerApplications.levelOfStudy, levelOfStudy));
-    }
-
-    if (status && status !== "all") {
-      conditions.push(eq(users.applicationStatus, status));
-    }
+    const conditions = applicationSearchConditions(
+      firstName,
+      lastName,
+      school,
+      levelOfStudy,
+      applicationType,
+      status,
+      emailVerified,
+    );
 
     return await db
       .select({
@@ -142,29 +169,18 @@ export const getNumApplicationsSearch = async (
   levelOfStudy: string | undefined,
   applicationType: string | undefined,
   status: string | undefined,
+  emailVerified: string | undefined,
 ) => {
   try {
-    const conditions = [];
-
-    if (firstName)
-      conditions.push(
-        ilike(hackerApplications.firstName || "", `${firstName}%`),
-      );
-    if (lastName)
-      conditions.push(ilike(hackerApplications.lastName || "", `${lastName}%`));
-    if (school)
-      conditions.push(ilike(hackerApplications.school || "", `%${school}%`));
-    if (applicationType && applicationType !== "all") {
-      conditions.push(eq(hackerApplications.applicationType, applicationType));
-    }
-
-    if (levelOfStudy && levelOfStudy !== "all") {
-      conditions.push(eq(hackerApplications.levelOfStudy, levelOfStudy));
-    }
-
-    if (status && status !== "all") {
-      conditions.push(eq(users.applicationStatus, status));
-    }
+    const conditions = applicationSearchConditions(
+      firstName,
+      lastName,
+      school,
+      levelOfStudy,
+      applicationType,
+      status,
+      emailVerified,
+    );
 
     const applications = await db
       .select({ count: count() })

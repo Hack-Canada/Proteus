@@ -11,6 +11,7 @@ interface CheckInDownloadProps {
   filters: {
     name?: string;
     eventName?: string;
+    emailVerified?: string;
   };
 }
 

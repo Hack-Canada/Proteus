@@ -18,6 +18,7 @@ const criteriaSchema = z.object({
   maxConfidence: z.number().min(0).max(100).optional(),
   minReviewCount: z.number().min(0).optional(),
   currentStatuses: z.array(z.enum(["pending", "waitlisted"])).optional(),
+  emailVerified: z.enum(["yes", "no"]).optional(),
   targetAction: z.enum(["accepted", "rejected", "waitlisted"]),
 });
 
@@ -78,6 +79,7 @@ export async function POST(
       maxConfidence,
       minReviewCount,
       currentStatuses,
+      emailVerified,
       targetAction,
     } = validatedFields.data;
 
@@ -124,6 +126,16 @@ export async function POST(
       ), 0) <= ${confMax}`);
     }
 
+    const userJoin =
+      emailVerified === "yes" || emailVerified === "no"
+        ? `INNER JOIN "user" u ON u.id = ha."userId"`
+        : "";
+    if (emailVerified === "yes") {
+      whereParts.push(`u."emailVerified" IS NOT NULL`);
+    } else if (emailVerified === "no") {
+      whereParts.push(`u."emailVerified" IS NULL`);
+    }
+
     const whereClause = whereParts.join(" AND ");
 
     // Single query: matching user IDs, count, per-status breakdown, and preview names
@@ -135,6 +147,7 @@ export async function POST(
         ha.email,
         ha."internalResult"
       FROM "hackerApplication" ha
+      ${userJoin}
       WHERE ${whereClause}
     `));
 

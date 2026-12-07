@@ -3,12 +3,15 @@
 import { getCurrentUser } from "@/auth";
 import { db } from "@/lib/db";
 import { users, hackerApplications, rsvp } from "@/lib/db/schema";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { getAllCheckInsForDownload } from "@/data/check-ins";
+import { rsvpWhere, type RsvpListFilters } from "@/data/rsvps";
+import { emailVerifiedWhere } from "@/lib/email-verified";
 
 export const getDownloadableFile = async (
   entity: "users" | "applications",
   filter?: string,
+  emailVerified?: string,
 ) => {
   const user = await getCurrentUser();
 
@@ -19,22 +22,39 @@ export const getDownloadableFile = async (
   }
 
   try {
+    const verified = emailVerifiedWhere(emailVerified);
+
     if (entity === "users") {
+      const conditions = [];
       if (filter && filter !== "all") {
-        return await db
-          .select()
-          .from(users)
-          .where(eq(users.applicationStatus, filter));
+        conditions.push(eq(users.applicationStatus, filter));
       }
-      return await db.select().from(users);
+      if (verified) conditions.push(verified);
+      const query = db.select().from(users);
+      return conditions.length > 0
+        ? await query.where(and(...conditions))
+        : await query;
     } else if (entity === "applications") {
+      const conditions = [];
       if (filter && filter !== "all") {
+        conditions.push(eq(hackerApplications.internalResult, filter));
+      }
+      if (verified) conditions.push(verified);
+      if (conditions.length === 0) {
+        return await db.select().from(hackerApplications);
+      }
+      if (!verified) {
         return await db
           .select()
           .from(hackerApplications)
-          .where(eq(hackerApplications.internalResult, filter));
+          .where(and(...conditions));
       }
-      return await db.select().from(hackerApplications);
+      const rows = await db
+        .select({ application: hackerApplications })
+        .from(hackerApplications)
+        .innerJoin(users, eq(users.id, hackerApplications.userId))
+        .where(and(...conditions));
+      return rows.map((row) => row.application);
     }
   } catch (error) {
     console.log("Error fetching data for download", error);
@@ -42,7 +62,7 @@ export const getDownloadableFile = async (
   }
 };
 
-export const getDownloadableRsvpList = async () => {
+export const getDownloadableRsvpList = async (filters?: RsvpListFilters) => {
   const user = await getCurrentUser();
 
   if (!user || user.role !== "admin") {
@@ -65,6 +85,7 @@ export const getDownloadableRsvpList = async () => {
       })
       .from(rsvp)
       .innerJoin(users, eq(users.id, rsvp.userId))
+      .where(rsvpWhere(filters))
       .orderBy(desc(rsvp.createdAt));
 
     return rows;
@@ -77,6 +98,7 @@ export const getDownloadableRsvpList = async () => {
 export const getDownloadableCheckIns = async (filters?: {
   name?: string;
   eventName?: string;
+  emailVerified?: string;
 }) => {
   const user = await getCurrentUser();
 

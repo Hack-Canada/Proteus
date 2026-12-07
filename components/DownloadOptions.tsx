@@ -29,11 +29,12 @@ const STATUS_FILTERS = [
 const DownloadOptions = ({ entity }: Props) => {
   const [isPending, startTransition] = useTransition();
   const [filter, setFilter] = useState("all");
+  const [emailVerified, setEmailVerified] = useState("all");
 
   const handleDownload = (fileType: "csv" | "json") => {
     startTransition(async () => {
       try {
-        const data = await getDownloadableFile(entity, filter);
+        const data = await getDownloadableFile(entity, filter, emailVerified);
         if (!data || !Array.isArray(data) || data.length === 0) {
           toast.error(`No ${entity} data available to download.`);
           return;
@@ -41,20 +42,14 @@ const DownloadOptions = ({ entity }: Props) => {
         if (fileType === "csv") {
           const csvData = convertArrayToCSV(data);
           const blob = new Blob([csvData], { type: "text/csv" });
-          const filename =
-            filter !== "all"
-              ? `${entity}-${filter}.csv`
-              : `${entity}data.csv`;
+          const filename = downloadName(entity, filter, emailVerified, "csv");
           saveAs(blob, filename);
         } else if (fileType === "json") {
           const jsonData = JSON.stringify(data, null, 2);
           const blob = new Blob([jsonData], {
             type: "application/json;charset=utf-8;",
           });
-          const filename =
-            filter !== "all"
-              ? `${entity}-${filter}.json`
-              : `${entity}data.json`;
+          const filename = downloadName(entity, filter, emailVerified, "json");
           saveAs(blob, filename);
         }
       } catch (error) {
@@ -70,11 +65,11 @@ const DownloadOptions = ({ entity }: Props) => {
           Download Options
         </h3>
         <p className="text-sm text-muted-foreground">
-          Export {entity} data. Optionally filter by status before downloading.
+          Export {entity} data. Optionally filter by status and email verification before downloading.
         </p>
       </div>
 
-      <div className="mt-4">
+      <div className="mt-4 space-y-3">
         <Select value={filter} onValueChange={setFilter}>
           <SelectTrigger className="w-full">
             <SelectValue placeholder="Filter by status" />
@@ -85,6 +80,16 @@ const DownloadOptions = ({ entity }: Props) => {
                 {f.label}
               </SelectItem>
             ))}
+          </SelectContent>
+        </Select>
+        <Select value={emailVerified} onValueChange={setEmailVerified}>
+          <SelectTrigger className="w-full">
+            <SelectValue placeholder="Email verified" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Email: any</SelectItem>
+            <SelectItem value="yes">Email: verified</SelectItem>
+            <SelectItem value="no">Email: not verified</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -110,6 +115,20 @@ const DownloadOptions = ({ entity }: Props) => {
   );
 };
 export default DownloadOptions;
+
+function downloadName(
+  entity: string,
+  filter: string,
+  emailVerified: string,
+  ext: "csv" | "json",
+) {
+  const parts = [entity];
+  if (filter !== "all") parts.push(filter);
+  if (emailVerified === "yes") parts.push("verified");
+  if (emailVerified === "no") parts.push("unverified");
+  if (parts.length === 1) return `${entity}data.${ext}`;
+  return `${parts.join("-")}.${ext}`;
+}
 
 const convertArrayToCSV = (userList: any[]) => {
   if (!userList.length) return "";

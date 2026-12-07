@@ -97,7 +97,9 @@ export function CampaignComposer() {
       audienceFilter.school ||
       audienceFilter.levelOfStudy ||
       (audienceFilter.roles && audienceFilter.roles.length > 0) ||
-      audienceFilter.searchQuery;
+      audienceFilter.searchQuery ||
+      audienceFilter.emailVerified === "yes" ||
+      audienceFilter.emailVerified === "no";
 
     if (hasAnyFilter) {
       fetch("/api/campaigns/recipients-preview", {

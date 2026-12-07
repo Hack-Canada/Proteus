@@ -2,29 +2,41 @@ import { RESULTS_PER_PAGE } from "@/lib/constants";
 import { db } from "@/lib/db";
 import { rsvp, users } from "@/lib/db/schema";
 import { and, count, desc, eq, ilike, sql } from "drizzle-orm";
+import { emailVerifiedWhere } from "@/lib/email-verified";
+
+export type RsvpListFilters = {
+  name?: string;
+  dietaryRestrictions?: string;
+  tshirtSize?: string;
+  emailVerified?: string;
+};
+
+export function rsvpWhere(filters?: RsvpListFilters) {
+  const conditions = [];
+
+  if (filters?.name) {
+    conditions.push(ilike(users.name, `%${filters.name}%`));
+  }
+  if (filters?.dietaryRestrictions && filters.dietaryRestrictions !== "all") {
+    conditions.push(
+      ilike(rsvp.dietaryRestrictions, `%${filters.dietaryRestrictions}%`),
+    );
+  }
+  if (filters?.tshirtSize && filters.tshirtSize !== "all") {
+    conditions.push(eq(rsvp.tshirtSize, filters.tshirtSize));
+  }
+
+  const verified = emailVerifiedWhere(filters?.emailVerified);
+  if (verified) conditions.push(verified);
+
+  return conditions.length > 0 ? and(...conditions) : undefined;
+}
 
 export const getRsvps = async (
   offsetAmt: number,
-  filters?: {
-    name?: string;
-    dietaryRestrictions?: string;
-    tshirtSize?: string;
-  },
+  filters?: RsvpListFilters,
 ) => {
   try {
-    const conditions = [];
-
-    if (filters?.name) {
-      conditions.push(ilike(users.name, `%${filters.name}%`));
-    }
-    if (filters?.dietaryRestrictions && filters.dietaryRestrictions !== "all") {
-      conditions.push(
-        ilike(rsvp.dietaryRestrictions, `%${filters.dietaryRestrictions}%`),
-      );
-    }
-    if (filters?.tshirtSize && filters.tshirtSize !== "all") {
-      conditions.push(eq(rsvp.tshirtSize, filters.tshirtSize));
-    }
 
     return await db
       .select({
@@ -35,7 +47,7 @@ export const getRsvps = async (
       })
       .from(rsvp)
       .innerJoin(users, eq(users.id, rsvp.userId))
-      .where(conditions.length > 0 ? and(...conditions) : undefined)
+      .where(rsvpWhere(filters))
       .limit(RESULTS_PER_PAGE)
       .offset(offsetAmt)
       .orderBy(desc(rsvp.createdAt));
@@ -45,31 +57,13 @@ export const getRsvps = async (
   }
 };
 
-export const getNumRsvps = async (filters?: {
-  name?: string;
-  dietaryRestrictions?: string;
-  tshirtSize?: string;
-}) => {
+export const getNumRsvps = async (filters?: RsvpListFilters) => {
   try {
-    const conditions = [];
-
-    if (filters?.name) {
-      conditions.push(ilike(users.name, `%${filters.name}%`));
-    }
-    if (filters?.dietaryRestrictions && filters.dietaryRestrictions !== "all") {
-      conditions.push(
-        ilike(rsvp.dietaryRestrictions, `%${filters.dietaryRestrictions}%`),
-      );
-    }
-    if (filters?.tshirtSize && filters.tshirtSize !== "all") {
-      conditions.push(eq(rsvp.tshirtSize, filters.tshirtSize));
-    }
-
     const [result] = await db
       .select({ count: count() })
       .from(rsvp)
       .innerJoin(users, eq(users.id, rsvp.userId))
-      .where(conditions.length > 0 ? and(...conditions) : undefined);
+      .where(rsvpWhere(filters));
 
     return result.count;
   } catch (error) {

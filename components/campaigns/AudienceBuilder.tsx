@@ -102,7 +102,9 @@ export function AudienceBuilder({ value, onChange, disabled }: Props) {
       value.school ||
       value.levelOfStudy ||
       (value.roles && value.roles.length > 0) ||
-      value.searchQuery;
+      value.searchQuery ||
+      value.emailVerified === "yes" ||
+      value.emailVerified === "no";
 
     if (hasAnyFilter) {
       const timer = setTimeout(() => {
@@ -129,6 +131,7 @@ export function AudienceBuilder({ value, onChange, disabled }: Props) {
           : undefined,
         hasRsvp: filter.hasRsvp,
         searchQuery: value.searchQuery,
+        emailVerified: value.emailVerified,
       });
     }
   };
@@ -196,7 +199,9 @@ export function AudienceBuilder({ value, onChange, disabled }: Props) {
             ))}
             {(selectedPreset ||
               (value.applicationStatus &&
-                value.applicationStatus.length > 0)) && (
+                value.applicationStatus.length > 0) ||
+              value.emailVerified === "yes" ||
+              value.emailVerified === "no") && (
               <Button
                 variant="ghost"
                 size="sm"
@@ -218,6 +223,31 @@ export function AudienceBuilder({ value, onChange, disabled }: Props) {
             className="pl-9"
             disabled={disabled}
           />
+        </div>
+
+        <div className="space-y-3">
+          <Label className="text-sm font-medium">Email verified</Label>
+          <Select
+            value={value.emailVerified || "any"}
+            onValueChange={(v) => {
+              setSelectedPreset(null);
+              onChange({
+                ...value,
+                emailVerified: v === "any" ? undefined : (v as "yes" | "no"),
+                preset: undefined,
+              });
+            }}
+            disabled={disabled}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="Any" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="any">Any</SelectItem>
+              <SelectItem value="yes">Verified</SelectItem>
+              <SelectItem value="no">Not verified</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
 
         <Collapsible open={showAdvanced} onOpenChange={setShowAdvanced}>

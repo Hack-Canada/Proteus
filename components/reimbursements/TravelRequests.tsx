@@ -21,6 +21,7 @@ type Filters = {
   distance: string;
   decision: string;
   application: string;
+  emailVerified: string;
 };
 
 const EMPTY: Filters = {
@@ -29,6 +30,7 @@ const EMPTY: Filters = {
   distance: "all",
   decision: "all",
   application: "all",
+  emailVerified: "all",
 };
 
 const FIELDS: {
@@ -83,6 +85,15 @@ const FIELDS: {
       { value: "rejected", label: "Rejected" },
     ],
   },
+  {
+    key: "emailVerified",
+    label: "Email",
+    options: [
+      { value: "all", label: "All" },
+      { value: "yes", label: "Verified" },
+      { value: "no", label: "Not verified" },
+    ],
+  },
 ];
 
 function matches(row: TravelRow, filters: Filters) {
@@ -98,6 +109,8 @@ function matches(row: TravelRow, filters: Filters) {
     return false;
   }
   if (filters.application !== "all" && row.applicationStatus !== filters.application) return false;
+  if (filters.emailVerified === "yes" && !row.emailVerified) return false;
+  if (filters.emailVerified === "no" && row.emailVerified) return false;
   return true;
 }
 

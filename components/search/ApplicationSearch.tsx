@@ -10,6 +10,7 @@ import { SearchInput } from "@/components/ui/search-input";
 import { StatusSelect } from "./StatusSelect";
 import { LevelSelect } from "./LevelSelect";
 import { TrackSelect } from "./TrackSelect";
+import { EmailVerifiedSelect } from "./EmailVerifiedSelect";
 
 const schema = z.object({
   firstName: z.string().optional(),
@@ -28,6 +29,7 @@ const schema = z.object({
       "cancelled",
     ] as const)
     .optional(),
+  emailVerified: z.enum(["all", "yes", "no"]).optional(),
 });
 
 type SearchFormValues = z.infer<typeof schema>;
@@ -44,6 +46,7 @@ export const ApplicationSearch = () => {
       applicationType: "all",
       levelOfStudy: "all",
       status: "all",
+      emailVerified: "all",
     },
   });
 
@@ -87,6 +90,7 @@ export const ApplicationSearch = () => {
             <TrackSelect form={form} />
             <LevelSelect form={form} />
             <StatusSelect form={form} />
+            <EmailVerifiedSelect form={form} />
           </div>
 
           <div className="flex items-center gap-4 border-t pt-6">

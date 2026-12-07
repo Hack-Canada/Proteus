@@ -16,6 +16,7 @@ import {
 import { isAdmin } from "@/lib/utils";
 import { redirect } from "next/navigation";
 import { RESULTS_PER_PAGE } from "@/lib/constants";
+import { emailVerifiedParam } from "@/lib/email-verified";
 import CheckInTable from "@/components/check-ins/CheckInTable";
 import CheckInFilters from "@/components/check-ins/CheckInFilters";
 import CheckInDownload from "@/components/check-ins/CheckInDownload";
@@ -37,9 +38,12 @@ export default async function CheckInPage(props: CheckInPageProps) {
   const name = searchParams["name"] as string | undefined;
   const eventName = searchParams["event"] as string | undefined;
 
+  const emailVerified = emailVerifiedParam(searchParams["verified"]);
+
   const filters = {
     name: name || undefined,
     eventName: eventName || undefined,
+    emailVerified,
   };
 
   const [checkInList, totalCheckIns, events, stats] = await Promise.all([
@@ -52,6 +56,7 @@ export default async function CheckInPage(props: CheckInPageProps) {
   const params = new URLSearchParams();
   if (name) params.set("name", name);
   if (eventName) params.set("event", eventName);
+  if (emailVerified) params.set("verified", emailVerified);
 
   return (
     <Container className="space-y-6 md:space-y-10">

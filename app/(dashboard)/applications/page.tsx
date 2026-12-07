@@ -44,6 +44,7 @@ const ApplicationsPage = async (props: ApplicationsPageProps) => {
   const applicationType =
     getParamAsString(searchParams["applicationType"]) || "all";
   const status = getParamAsString(searchParams["status"]) || "all";
+  const emailVerified = getParamAsString(searchParams["emailVerified"]) || "all";
 
   const params = new URLSearchParams();
   params.append("firstName", firstName);
@@ -52,6 +53,7 @@ const ApplicationsPage = async (props: ApplicationsPageProps) => {
   params.append("levelOfStudy", levelOfStudy);
   params.append("applicationType", applicationType);
   params.append("status", status);
+  params.append("emailVerified", emailVerified);
 
   const start = (Number(page) - 1) * Number(perPage);
 
@@ -63,6 +65,7 @@ const ApplicationsPage = async (props: ApplicationsPageProps) => {
       levelOfStudy,
       applicationType,
       status,
+      emailVerified,
     ) ?? 0,
     getApplicationsSearch(
       firstName,
@@ -71,6 +74,7 @@ const ApplicationsPage = async (props: ApplicationsPageProps) => {
       levelOfStudy,
       applicationType,
       status,
+      emailVerified,
       start,
     ),
   ]);

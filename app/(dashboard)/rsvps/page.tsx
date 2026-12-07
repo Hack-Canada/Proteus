@@ -8,6 +8,7 @@ import PageBanner from "@/components/PageBanner";
 import PaginationControls from "@/components/PaginationControls";
 import CountCard from "@/components/CountCard";
 import { getRsvps, getNumRsvps, getRsvpStats } from "@/data/rsvps";
+import { emailVerifiedParam } from "@/lib/email-verified";
 import { isAdmin } from "@/lib/utils";
 import { redirect } from "next/navigation";
 import { RESULTS_PER_PAGE } from "@/lib/constants";
@@ -34,10 +35,13 @@ export default async function RsvpPage(props: RsvpPageProps) {
   const diet = searchParams["diet"] as string | undefined;
   const tshirt = searchParams["tshirt"] as string | undefined;
 
+  const emailVerified = emailVerifiedParam(searchParams["verified"]);
+
   const filters = {
     name: name || undefined,
     dietaryRestrictions: diet || undefined,
     tshirtSize: tshirt || undefined,
+    emailVerified,
   };
 
   const [rsvps, totalRsvps, stats] = await Promise.all([
@@ -50,6 +54,7 @@ export default async function RsvpPage(props: RsvpPageProps) {
   if (name) params.set("name", name);
   if (diet) params.set("diet", diet);
   if (tshirt) params.set("tshirt", tshirt);
+  if (emailVerified) params.set("verified", emailVerified);
 
   return (
     <Container className="space-y-6 md:space-y-10">
@@ -72,7 +77,7 @@ export default async function RsvpPage(props: RsvpPageProps) {
 
       <div className="flex flex-wrap items-center justify-between gap-4">
         <RsvpFilters />
-        <RsvpDownload />
+        <RsvpDownload filters={filters} />
       </div>
 
       <RsvpTable rsvps={rsvps} />

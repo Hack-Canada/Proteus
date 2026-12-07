@@ -12,6 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Search, X } from "lucide-react";
 import { useState } from "react";
+import { EmailVerifiedFilter } from "@/components/search/EmailVerifiedSelect";
 
 type Props = {
   events: string[];
@@ -77,7 +78,11 @@ const CheckInFilters = ({ events }: Props) => {
         </Select>
       )}
 
-      {(searchParams.get("name") || searchParams.get("event")) && (
+      <EmailVerifiedFilter />
+
+      {(searchParams.get("name") ||
+        searchParams.get("event") ||
+        searchParams.get("verified")) && (
         <Button variant="ghost" size="sm" onClick={clearFilters}>
           <X className="mr-1 size-4" />
           Clear
