@@ -10,6 +10,15 @@ scripts/migrate-data.ts
 # testing
 /coverage
 
+# impeccable skill install and local design state
+.impeccable/
+.cursor/skills/impeccable/
+.cursor/agents/impeccable-*
+.cursor/hooks.json
+.github/skills/impeccable/
+.github/agents/impeccable-*
+.github/hooks/impeccable.json
+
 # next.js
 /.next/
 /out/

@@ -12,13 +12,7 @@ import {
 import { createAuditLog } from "@/lib/db/queries/audit-log";
 import { canSendEmail } from "@/lib/email-switch";
 import { sendEmail } from "@/lib/ses";
-import { render } from "@react-email/render";
-import AcceptanceEmail from "@/components/Emails/AcceptanceEmail";
-import RejectionEmail from "@/components/Emails/RejectionEmail";
-import ReminderEmail from "@/components/Emails/ReminderEmail";
-import OnboardingEmail from "@/components/Emails/OnboardingEmail";
-import HackathonPrepEmail from "@/components/Emails/HackathonPrepEmail";
-import RSVPReminder from "@/components/Emails/RSVPReminder";
+import { renderEmailTemplate } from "@/lib/emails/stored-templates";
 
 export const maxDuration = 60;
 
@@ -52,22 +46,7 @@ async function renderTemplate(
     return customHtml;
   }
 
-  switch (templateId) {
-    case "acceptance":
-      return render(AcceptanceEmail({ name }));
-    case "rejection":
-      return render(RejectionEmail({ name }));
-    case "reminder":
-      return render(ReminderEmail());
-    case "onboarding":
-      return render(OnboardingEmail({ name, userId }));
-    case "hackathon-prep":
-      return render(HackathonPrepEmail({ name, userId }));
-    case "rsvp-reminder":
-      return render(RSVPReminder({ name }));
-    default:
-      throw new Error(`Unknown template: ${templateId}`);
-  }
+  return (await renderEmailTemplate(templateId, name, userId)).html;
 }
 
 function delay(ms: number): Promise<void> {
