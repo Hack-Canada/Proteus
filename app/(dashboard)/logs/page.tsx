@@ -7,6 +7,7 @@ import { getLogs, getDistinctEntityTypes, getLogFlags } from "@/data/logs-page";
 import Container from "@/components/Container";
 import PageBanner from "@/components/PageBanner";
 import { LogsExplorer, type LogRow } from "@/components/logs/LogsExplorer";
+import { PERSON_ENTITY_TYPES } from "@/components/logs/diff-values";
 import { isAdmin } from "@/lib/utils";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
@@ -44,7 +45,17 @@ const LogsPage = async (props: LogsPageProps) => {
     getLogFlags(),
   ]);
 
-  const uniqueUserIds = Array.from(new Set(logs.map((log) => log.userId)));
+  const uniqueUserIds = Array.from(
+    new Set(
+      logs.flatMap((log) => {
+        const ids = [log.userId];
+        if (PERSON_ENTITY_TYPES.has(log.entityType) && !log.entityId.includes(",")) {
+          ids.push(log.entityId);
+        }
+        return ids;
+      }),
+    ),
+  );
   const users =
     uniqueUserIds.length > 0
       ? await db.query.users.findMany({
@@ -65,13 +76,17 @@ const LogsPage = async (props: LogsPageProps) => {
     metadata: log.metadata,
     userId: log.userId,
     user: userMap.get(log.userId) ?? null,
+    subject:
+      PERSON_ENTITY_TYPES.has(log.entityType) && !log.entityId.includes(",")
+        ? (userMap.get(log.entityId) ?? null)
+        : null,
   }));
 
   return (
     <Container className="space-y-8">
       <PageBanner
         heading="Audit logs"
-        subheading="Who changed a record, and what it was before and after."
+        subheading="Every admin action, newest first."
       />
       <LogsExplorer
         logs={rows}

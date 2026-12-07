@@ -92,6 +92,105 @@ export function readValueDiff(
   };
 }
 
+export const PERSON_ENTITY_TYPES = new Set([
+  "user",
+  "session",
+  "travelReimbursement",
+]);
+
+export function humanizeKey(key: string): string {
+  const spaced = key
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .replace(/[-_]/g, " ")
+    .toLowerCase();
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+}
+
+export function tableValue(value: string | null): string {
+  if (value == null || value === "null") return "Not set";
+  return value;
+}
+
+function shortValue(value: string | null): string {
+  if (value == null || value === "null") return "not set";
+  if (value.includes("\n") || value.length > 80) return "a longer value";
+  return value;
+}
+
+export function changePhrase(change: FieldChange): string {
+  const label = humanizeKey(change.key);
+  const after = shortValue(change.after);
+  const before = shortValue(change.before);
+  if (change.kind === "removed") return `${label} removed (was ${before})`;
+  if (change.before == null || change.before === "null") return `${label} set to ${after}`;
+  return `${label} changed from ${before} to ${after}`;
+}
+
+export function whatSentence(changes: FieldChange[]): string | null {
+  if (changes.length === 0) return null;
+  const first = changePhrase(changes[0]);
+  if (changes.length === 1) return first;
+  const rest = changes.length - 1;
+  return `${first}, and ${rest} more ${rest === 1 ? "field" : "fields"}`;
+}
+
+export type MetaNote = { label: string; value: string };
+
+export type MetaRead = {
+  description: string | null;
+  reason: string | null;
+  notes: MetaNote[];
+};
+
+const NOTE_FIELDS: [string, string][] = [
+  ["email", "Email"],
+  ["error", "Error"],
+  ["attempted_role", "Attempted role"],
+  ["updatedBy", "Recorded by"],
+];
+
+function storedText(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const text = value.trim();
+  return text.length > 0 ? text : null;
+}
+
+export function readMeta(raw: string | null): MetaRead {
+  const empty = { description: null, reason: null, notes: [] };
+  if (!raw) return empty;
+  let value: unknown;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    return empty;
+  }
+  if (!isRecord(value)) return empty;
+  const notes: MetaNote[] = [];
+  for (const [key, label] of NOTE_FIELDS) {
+    const text = storedText(value[key]);
+    if (text) notes.push({ label, value: text });
+  }
+  return {
+    description: storedText(value.description),
+    reason: storedText(value.reason),
+    notes,
+  };
+}
+
+export function eventHeadline(
+  changes: FieldChange[],
+  unparsed: boolean,
+  meta: MetaRead,
+  recordLabel: string,
+): string {
+  if (meta.description) return meta.description;
+  const fromFields = whatSentence(changes);
+  if (fromFields) return fromFields;
+  if (unparsed) return `${recordLabel} was stored as text, not as fields.`;
+  if (meta.reason) return meta.reason;
+  return `No field change was recorded on this ${recordLabel.toLowerCase()}.`;
+}
+
 export function prettyStored(raw: string | null): string {
   if (raw == null || raw === "") return "Not recorded";
   try {
@@ -120,6 +219,15 @@ function selfCheck() {
     throw new Error("diff self-check failed");
   }
   if (!readValueDiff("{", "{}").unparsed) throw new Error("diff self-check failed");
+  const travel = changePhrase({
+    key: "travelDecision",
+    before: "null",
+    after: "rejected",
+    kind: "changed",
+  });
+  if (travel !== "Travel decision set to rejected") {
+    throw new Error("diff self-check failed");
+  }
 }
 
 selfCheck();
