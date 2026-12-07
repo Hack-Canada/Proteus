@@ -215,10 +215,31 @@ export async function deleteRecipientsForCampaign(campaignId: string) {
 
 export async function queryUsersWithFilter(filter: AudienceFilter) {
   const conditions: ReturnType<typeof eq>[] = [];
+  const statuses = filter.applicationStatus ?? [];
+  const wantsDraft = statuses.includes("draft");
+  const wantsNotStarted = statuses.includes("not_applied");
+  const otherStatuses = statuses.filter(
+    (status) => status !== "draft" && status !== "not_applied",
+  );
+  const statusOr = [];
 
-  if (filter.applicationStatus && filter.applicationStatus.length > 0) {
-    conditions.push(inArray(users.applicationStatus, filter.applicationStatus));
+  if (otherStatuses.length > 0) {
+    statusOr.push(inArray(users.applicationStatus, otherStatuses));
   }
+  // Not applied = signed up and never saved an application. Drafts are separate.
+  if (wantsNotStarted) {
+    statusOr.push(
+      and(
+        eq(users.applicationStatus, "not_applied"),
+        isNull(hackerApplications.id),
+      )!,
+    );
+  }
+  if (wantsDraft) {
+    statusOr.push(eq(hackerApplications.submissionStatus, "draft"));
+  }
+  if (statusOr.length === 1) conditions.push(statusOr[0]);
+  else if (statusOr.length > 1) conditions.push(or(...statusOr)!);
 
   if (filter.hasRsvp === "yes") {
     conditions.push(isNotNull(users.rsvpAt));
@@ -242,33 +263,11 @@ export async function queryUsersWithFilter(filter: AudienceFilter) {
     );
   }
 
-  const needsJoin = filter.school || filter.levelOfStudy;
-
-  if (needsJoin) {
-    if (filter.school) {
-      conditions.push(ilike(hackerApplications.school, `%${filter.school}%`));
-    }
-    if (filter.levelOfStudy) {
-      conditions.push(eq(hackerApplications.levelOfStudy, filter.levelOfStudy));
-    }
-
-    const query = db
-      .select({
-        id: users.id,
-        name: users.name,
-        email: users.email,
-        applicationStatus: users.applicationStatus,
-        rsvpAt: users.rsvpAt,
-        role: users.role,
-      })
-      .from(users)
-      .leftJoin(hackerApplications, eq(users.id, hackerApplications.userId));
-
-    if (conditions.length === 0) {
-      return await query.orderBy(users.name);
-    }
-
-    return await query.where(and(...conditions)).orderBy(users.name);
+  if (filter.school) {
+    conditions.push(ilike(hackerApplications.school, `%${filter.school}%`));
+  }
+  if (filter.levelOfStudy) {
+    conditions.push(eq(hackerApplications.levelOfStudy, filter.levelOfStudy));
   }
 
   const query = db
@@ -276,11 +275,15 @@ export async function queryUsersWithFilter(filter: AudienceFilter) {
       id: users.id,
       name: users.name,
       email: users.email,
-      applicationStatus: users.applicationStatus,
+      applicationStatus: sql<string>`CASE
+        WHEN ${hackerApplications.submissionStatus} = 'draft' THEN 'draft'
+        ELSE ${users.applicationStatus}
+      END`,
       rsvpAt: users.rsvpAt,
       role: users.role,
     })
-    .from(users);
+    .from(users)
+    .leftJoin(hackerApplications, eq(users.id, hackerApplications.userId));
 
   if (conditions.length === 0) {
     return await query.orderBy(users.name);

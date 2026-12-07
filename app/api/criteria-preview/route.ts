@@ -130,10 +130,14 @@ export async function POST(
       emailVerified === "yes" || emailVerified === "no"
         ? `INNER JOIN "user" u ON u.id = ha."userId"`
         : "";
+    const oauthVerified = `EXISTS (
+      SELECT 1 FROM "account" a
+      WHERE a."userId" = u.id AND a.provider IN ('google', 'github')
+    )`;
     if (emailVerified === "yes") {
-      whereParts.push(`u."emailVerified" IS NOT NULL`);
+      whereParts.push(`(u."emailVerified" IS NOT NULL OR ${oauthVerified})`);
     } else if (emailVerified === "no") {
-      whereParts.push(`u."emailVerified" IS NULL`);
+      whereParts.push(`(u."emailVerified" IS NULL AND NOT ${oauthVerified})`);
     }
 
     const whereClause = whereParts.join(" AND ");
