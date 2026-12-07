@@ -1,6 +1,7 @@
-import { and, count, eq, gte, isNotNull, sql } from "drizzle-orm";
+import { and, count, eq, gte, isNotNull, isNull, sql } from "drizzle-orm";
 
 import { MAX_TEAM_SIZE, REVIEWS_PER_APP } from "@/lib/constants";
+import { emailVerifiedWhere } from "@/lib/email-verified";
 import { db } from "@/lib/db";
 import {
   applicationReviews,
@@ -41,6 +42,17 @@ export async function getFunnel() {
     .innerJoin(users, eq(hackerApplications.userId, users.id))
     .where(submitted);
 
+  const [notApplied] = await db
+    .select({ count: count() })
+    .from(users)
+    .leftJoin(hackerApplications, eq(hackerApplications.userId, users.id))
+    .where(
+      and(
+        eq(users.applicationStatus, "not_applied"),
+        isNull(hackerApplications.id),
+        emailVerifiedWhere("yes"),
+      ),
+    );
   const [rsvps] = await db.select({ count: count() }).from(rsvp);
   const [checkedIn] = await db
     .select({ count: count() })
@@ -57,6 +69,7 @@ export async function getFunnel() {
   const rsvpCount = num(rsvps?.count);
 
   return {
+    notApplied: num(notApplied?.count),
     draft: num(apps?.draft),
     submitted: submittedCount,
     reviewed: num(apps?.reviewed),

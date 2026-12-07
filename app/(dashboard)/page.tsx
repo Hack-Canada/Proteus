@@ -69,7 +69,12 @@ const Home = async () => {
 
         <section>
           <p className="mb-3 font-display text-2xl text-foreground">Funnel</p>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-7">
+            <InsightCard
+              label="Not applied"
+              value={funnel.notApplied}
+              subtitle="Verified, no drafts"
+            />
             <InsightCard
               label="Drafts"
               value={funnel.draft}
