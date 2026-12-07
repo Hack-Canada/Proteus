@@ -4,13 +4,7 @@ import { z } from "zod";
 import { NextRequest, NextResponse } from "next/server";
 import { isAdmin } from "@/lib/utils";
 import { sendEmail } from "@/lib/ses";
-import AcceptanceEmail from "@/components/Emails/AcceptanceEmail";
-import RejectionEmail from "@/components/Emails/RejectionEmail";
-import ReminderEmail from "@/components/Emails/ReminderEmail";
-import OnboardingEmail from "@/components/Emails/OnboardingEmail";
-import HackathonPrepEmail from "@/components/Emails/HackathonPrepEmail";
-import RSVPReminder from "@/components/Emails/RSVPReminder";
-import { render } from "@react-email/render";
+import { renderEmailTemplate } from "@/lib/emails/stored-templates";
 import { hackathonYear } from "@/config/site";
 
 const sendTestEmailSchema = z.object({
@@ -52,22 +46,7 @@ const renderTemplate = async (
     return customHtml.replace(/\{name\}/g, name.split(" ")[0] || name);
   }
 
-  switch (template) {
-    case "acceptance":
-      return render(AcceptanceEmail({ name }));
-    case "rejection":
-      return render(RejectionEmail({ name }));
-    case "reminder":
-      return render(ReminderEmail());
-    case "onboarding":
-      return render(OnboardingEmail({ name, userId }));
-    case "hackathon-prep":
-      return render(HackathonPrepEmail({ name, userId }));
-    case "rsvp-reminder":
-      return render(RSVPReminder({ name }));
-    default:
-      throw new Error("Invalid template");
-  }
+  return (await renderEmailTemplate(template, name, userId)).html;
 };
 
 export async function POST(
@@ -103,6 +82,7 @@ export async function POST(
     const { template, recipientEmail, name, userId, customHtml, subject: customSubject } = validatedFields.data;
 
     let subject: string;
+    let htmlBody: string;
     if (template === "custom") {
       if (!customSubject) {
         return NextResponse.json({
@@ -111,8 +91,11 @@ export async function POST(
         });
       }
       subject = customSubject;
+      htmlBody = await renderTemplate(template, name, userId, customHtml);
     } else {
-      subject = PROD_SUBJECTS[template];
+      const rendered = await renderEmailTemplate(template, name, userId);
+      subject = rendered.subject || PROD_SUBJECTS[template];
+      htmlBody = rendered.html;
       if (!subject) {
         return NextResponse.json({
           success: false,
@@ -120,8 +103,6 @@ export async function POST(
         });
       }
     }
-
-    const htmlBody = await renderTemplate(template, name, userId, customHtml);
     const result = await sendEmail(recipientEmail, subject, htmlBody);
 
     if ("error" in result) {

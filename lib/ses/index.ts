@@ -1,16 +1,11 @@
 "use server";
 
-import AcceptanceEmail from "@/components/Emails/AcceptanceEmail";
 import RejectionEmail from "@/components/Emails/RejectionEmail";
-import ReminderEmail from "@/components/Emails/ReminderEmail";
-import OnboardingEmail from "@/components/Emails/OnboardingEmail";
-import HackathonPrepEmail from "@/components/Emails/HackathonPrepEmail";
 import { SES } from "@aws-sdk/client-ses";
 import { render } from "@react-email/render";
-import RSVPReminder from "@/components/Emails/RSVPReminder";
-import { hackathonYear } from "@/config/site";
 import { emailsEnvEnabled } from "@/lib/email-gate";
 import { canSendEmail } from "@/lib/email-switch";
+import { renderEmailTemplate } from "@/lib/emails/stored-templates";
 
 const ses = emailsEnvEnabled()
   ? new SES({
@@ -95,11 +90,8 @@ export const sendAcceptanceEmail = async (
   recipientName: string,
   recipientEmail: string,
 ) => {
-  const emailTemplate = await render(AcceptanceEmail({ name: recipientName }));
-  const emailSubject =
-    "[ACTION REQUIRED] Congratulations, you have been accepted to Hack Canada";
-
-  const result = await sendEmail(recipientEmail, emailSubject, emailTemplate);
+  const email = await renderEmailTemplate("acceptance", recipientName);
+  const result = await sendEmail(recipientEmail, email.subject, email.html);
   return result;
 };
 
@@ -107,24 +99,20 @@ export const sendRejectionEmail = async (
   recipientName: string,
   recipientEmail: string,
 ) => {
-  const emailTemplate = await render(RejectionEmail({ name: recipientName }));
-  const emailSubject = "Thank You for Your Application to Hack Canada";
-
-  const result = await sendEmail(recipientEmail, emailSubject, emailTemplate);
+  const email = await renderEmailTemplate("rejection", recipientName);
+  const result = await sendEmail(recipientEmail, email.subject, email.html);
   return result;
 };
 
 export const sendRSVPReminderEmail = async (name: string, email: string) => {
-  const emailTemplate = await render(RSVPReminder({ name: name }));
-
-  const emailSubject =
-    "🚨 Urgent: Final RSVP Reminder - Please Respond by Tonight for Hack Canada";
-  const result = await sendEmail(email, emailSubject, emailTemplate);
+  const rendered = await renderEmailTemplate("rsvp-reminder", name);
+  const result = await sendEmail(email, rendered.subject, rendered.html);
   return result;
 };
 
 export const sendReminderEmail = async (emails: string[]) => {
-  const emailTemplate = await render(ReminderEmail());
+  const rendered = await renderEmailTemplate("reminder", "");
+  const emailTemplate = rendered.html;
 
   const params = {
     Source: `<${process.env.AWS_SES_EMAIL_SOURCE!}>`,
@@ -144,7 +132,7 @@ export const sendReminderEmail = async (emails: string[]) => {
       },
       Subject: {
         Charset: "UTF-8",
-        Data: "We Noticed You Haven't Applied Yet – Don't Miss Out on Hack Canada!",
+        Data: rendered.subject,
       },
     },
   };
@@ -158,15 +146,8 @@ export const sendHackathonPrepEmail = async (
   recipientName: string,
   userId: string,
 ) => {
-  const emailTemplate = await render(
-    HackathonPrepEmail({
-      name: recipientName,
-      userId: userId,
-    }),
-  );
-
-  const emailSubject = "🚀 Hack Canada Event Details and Check-in Information";
-  const result = await sendEmail(recipientEmail, emailSubject, emailTemplate);
+  const rendered = await renderEmailTemplate("hackathon-prep", recipientName, userId);
+  const result = await sendEmail(recipientEmail, rendered.subject, rendered.html);
   return result;
 };
 
@@ -175,12 +156,12 @@ export const sendOnboardingEmail = async (
 ) => {
   for (const hacker of hackers) {
     try {
-      const emailTemplate = await render(
-        OnboardingEmail({
-          name: hacker.name || "Hacker",
-          userId: hacker.userId,
-        }),
+      const rendered = await renderEmailTemplate(
+        "onboarding",
+        hacker.name || "Hacker",
+        hacker.userId,
       );
+      const emailTemplate = rendered.html;
 
       const params = {
         Source: `<${process.env.AWS_SES_EMAIL_SOURCE!}>`,
@@ -200,7 +181,7 @@ export const sendOnboardingEmail = async (
           },
           Subject: {
             Charset: "UTF-8",
-            Data: `Important Links and Information for Hack Canada ${hackathonYear}`,
+            Data: rendered.subject,
           },
         },
       };

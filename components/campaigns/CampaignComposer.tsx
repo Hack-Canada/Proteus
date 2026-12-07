@@ -65,6 +65,7 @@ export function CampaignComposer() {
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
 
   const [selectedTemplate, setSelectedTemplate] = useState<string | null>(null);
+  const [liveSubjects, setLiveSubjects] = useState<Record<string, string>>({});
   const [subject, setSubject] = useState("");
   const [customContent, setCustomContent] = useState("");
   const [audienceFilter, setAudienceFilter] = useState<AudienceFilterInput>({});
@@ -81,13 +82,29 @@ export function CampaignComposer() {
   );
 
   useEffect(() => {
+    let cancelled = false;
+    fetch("/api/email-templates")
+      .then((response) => response.json())
+      .then((body) => {
+        if (cancelled || !Array.isArray(body?.data)) return;
+        const next: Record<string, string> = {};
+        for (const row of body.data) next[row.id] = row.subject;
+        setLiveSubjects(next);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
     if (selectedTemplate && selectedTemplate !== "custom") {
       const template = EMAIL_TEMPLATES.find((t) => t.id === selectedTemplate);
       if (template) {
-        setSubject(template.subject);
+        setSubject(liveSubjects[selectedTemplate] || template.subject);
       }
     }
-  }, [selectedTemplate]);
+  }, [selectedTemplate, liveSubjects]);
 
   useEffect(() => {
     const hasAnyFilter =

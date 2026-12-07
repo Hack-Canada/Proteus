@@ -52,11 +52,12 @@ if (envFile) {
 }
 
 // ── Imports (after env is loaded) ─────────────────────────────────────────────
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { Pool } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-serverless";
 import * as schema from "../lib/db/schema";
-import { users } from "../lib/db/schema";
+import { emailTemplateRevisions, users } from "../lib/db/schema";
+import { applyEmailTokens } from "../lib/emails/template-tokens";
 import { SES } from "@aws-sdk/client-ses";
 import { emailsEnvEnabled } from "../lib/email-gate";
 
@@ -80,7 +81,31 @@ const ses = emailsEnvEnabled()
   : null;
 
 // ── Render email to HTML using Bun-compatible renderToReadableStream ──────────
+async function savedTemplate() {
+  try {
+    const [row] = await db
+      .select({
+        subject: emailTemplateRevisions.subject,
+        html: emailTemplateRevisions.html,
+      })
+      .from(emailTemplateRevisions)
+      .where(
+        and(
+          eq(emailTemplateRevisions.templateId, "acceptance"),
+          eq(emailTemplateRevisions.status, "live"),
+        ),
+      )
+      .limit(1);
+    return row ?? null;
+  } catch {
+    return null;
+  }
+}
+
 async function renderEmail(name: string): Promise<string> {
+  const live = await savedTemplate();
+  if (live) return applyEmailTokens(live.html, name, "");
+
   const element = createElement(
     Suspense,
     null,
@@ -223,8 +248,9 @@ const main = async () => {
   console.log("");
 
   // ── Verify render works before sending to everyone ────────────────────
+  const liveTemplate = await savedTemplate();
   const testHtml = await renderEmail("Test");
-  if (!testHtml || testHtml.length < 500) {
+  if (!testHtml || (!liveTemplate && testHtml.length < 500)) {
     console.error("❌ Email render produced empty/invalid HTML. Aborting.");
     console.error(`   Rendered length: ${testHtml?.length ?? 0}`);
     process.exit(1);
@@ -233,6 +259,7 @@ const main = async () => {
 
   // ── Send ──────────────────────────────────────────────────────────────
   const subject =
+    liveTemplate?.subject ??
     "[ACTION REQUIRED] Congratulations, you have been accepted to Hack Canada";
   let successCount = 0;
   let failureCount = 0;

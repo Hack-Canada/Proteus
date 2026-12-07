@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useCallback, useEffect, useState, useTransition } from "react";
 import {
   Card,
   CardContent,
@@ -11,6 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
   DialogContent,
@@ -18,62 +19,34 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { Eye, Loader2, Mail, Send, Settings } from "lucide-react";
-import { hackathonYear } from "@/config/site";
+import { Check, Eye, Loader2, Mail, Pencil, Send, Settings, X } from "lucide-react";
+import { applyEmailTokens } from "@/lib/emails/template-tokens";
+import { EMAIL_TEMPLATES } from "@/lib/validations/campaign";
 
-const EMAIL_TEMPLATES = [
-  {
-    id: "acceptance",
-    name: "Acceptance Email",
-    description:
-      "Sent to applicants when their application is accepted. Includes RSVP instructions.",
-    subject:
-      "[ACTION REQUIRED] Congratulations, you have been accepted to Hack Canada",
-  },
-  {
-    id: "rejection",
-    name: "Rejection Email",
-    description: "Sent to applicants when their application is rejected.",
-    subject: "Thank You for Your Application to Hack Canada",
-  },
-  {
-    id: "reminder",
-    name: "Application Reminder",
-    description:
-      "Sent to users who have accounts but haven't submitted their application.",
-    subject:
-      "We Noticed You Haven't Applied Yet – Don't Miss Out on Hack Canada!",
-  },
-  {
-    id: "onboarding",
-    name: "Hacker Information Email",
-    description:
-      "Sent to accepted hackers with important links (Schedule, Discord, Devpost, Hacker Package).",
-    subject: `Important Links and Information for Hack Canada ${hackathonYear}`,
-    needsUserId: true,
-  },
-  {
-    id: "hackathon-prep",
-    name: "Hackathon Prep Email",
-    description:
-      "Sent before the event with event details, check-in info, and logistics.",
-    subject: "🚀 Hack Canada Event Details and Check-in Information",
-    needsUserId: true,
-  },
-  {
-    id: "rsvp-reminder",
-    name: "RSVP Reminder",
-    description: "Urgent reminder for accepted hackers who haven't RSVP'd yet.",
-    subject:
-      "🚨 Urgent: Final RSVP Reminder - Please Respond by Tonight for Hack Canada",
-  },
-] as const;
+const TEMPLATES = EMAIL_TEMPLATES.filter((template) => template.id !== "custom");
+
+type PendingChange = {
+  id: string;
+  subject: string;
+  html: string;
+  proposedById: string;
+  proposedByName: string;
+  createdAt: string;
+};
+
+type TemplateRow = {
+  id: string;
+  subject: string;
+  live: boolean;
+  pending: PendingChange | null;
+};
 
 type EmailTemplateListProps = {
   adminUserId: string;
 };
 
 const EmailTemplateList = ({ adminUserId }: EmailTemplateListProps) => {
+  const [rows, setRows] = useState<TemplateRow[]>([]);
   const [previewName, setPreviewName] = useState("Alex Johnson");
   const [previewUserId, setPreviewUserId] = useState(adminUserId);
   const [testEmail, setTestEmail] = useState("");
@@ -81,7 +54,25 @@ const EmailTemplateList = ({ adminUserId }: EmailTemplateListProps) => {
   const [previewHtml, setPreviewHtml] = useState<string | null>(null);
   const [previewTemplate, setPreviewTemplate] = useState<string | null>(null);
   const [isPreviewLoading, setIsPreviewLoading] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [draftSubject, setDraftSubject] = useState("");
+  const [draftHtml, setDraftHtml] = useState("");
+  const [draftLoading, setDraftLoading] = useState(false);
+  const [reviewId, setReviewId] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  const loadRows = useCallback(async () => {
+    const res = await fetch("/api/email-templates");
+    const data = await res.json();
+    if (data.success) setRows(data.data);
+  }, []);
+
+  useEffect(() => {
+    loadRows().catch(() => toast.error("Failed to load template status"));
+  }, [loadRows]);
+
+  const rowFor = (id: string) => rows.find((row) => row.id === id);
+  const metaFor = (id: string) => TEMPLATES.find((template) => template.id === id);
 
   const handlePreview = async (templateId: string) => {
     setIsPreviewLoading(true);
@@ -93,23 +84,13 @@ const EmailTemplateList = ({ adminUserId }: EmailTemplateListProps) => {
         name: previewName,
         userId: previewUserId,
       });
-
       const res = await fetch(`/api/preview-email?${params}`);
-
-      if (!res.ok) {
-        toast.error("Failed to load preview");
-        setPreviewTemplate(null);
-        return;
-      }
-
       const data = await res.json();
-
-      if (!data.success || !data.data) {
+      if (!res.ok || !data.success || !data.data) {
         toast.error(data.message || "Failed to load preview");
         setPreviewTemplate(null);
         return;
       }
-
       setPreviewHtml(data.data);
     } catch {
       toast.error("Failed to load preview");
@@ -119,9 +100,68 @@ const EmailTemplateList = ({ adminUserId }: EmailTemplateListProps) => {
     }
   };
 
-  const closePreview = () => {
-    setPreviewTemplate(null);
-    setPreviewHtml(null);
+  const openEditor = async (templateId: string) => {
+    setEditingId(templateId);
+    setDraftLoading(true);
+    setDraftSubject("");
+    setDraftHtml("");
+    try {
+      const res = await fetch(`/api/email-templates/${templateId}`);
+      const data = await res.json();
+      if (!data.success) {
+        toast.error(data.message || "Failed to load template");
+        setEditingId(null);
+        return;
+      }
+      setDraftSubject(data.data.subject);
+      setDraftHtml(data.data.html);
+    } catch {
+      toast.error("Failed to load template");
+      setEditingId(null);
+    } finally {
+      setDraftLoading(false);
+    }
+  };
+
+  const submitDraft = () => {
+    if (!editingId) return;
+    startTransition(async () => {
+      const res = await fetch("/api/email-templates", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          templateId: editingId,
+          subject: draftSubject,
+          html: draftHtml,
+        }),
+      });
+      const data = await res.json();
+      if (!data.success) {
+        toast.error(data.message || "Could not save");
+        return;
+      }
+      toast.success(data.message);
+      setEditingId(null);
+      await loadRows();
+    });
+  };
+
+  const review = (templateId: string, action: "approve" | "reject" | "withdraw") => {
+    startTransition(async () => {
+      const res = await fetch(`/api/email-templates/${templateId}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action }),
+      });
+      const data = await res.json();
+      if (!data.success) {
+        toast.error(data.message || "Could not update the template");
+        return;
+      }
+      toast.success(data.message);
+      setReviewId(null);
+      await loadRows();
+    });
   };
 
   const handleSendTest = (templateId: string) => {
@@ -143,14 +183,9 @@ const EmailTemplateList = ({ adminUserId }: EmailTemplateListProps) => {
             userId: previewUserId,
           }),
         });
-
         const data = await res.json();
-
-        if (data.success) {
-          toast.success(data.message);
-        } else {
-          toast.error(data.message);
-        }
+        if (data.success) toast.success(data.message);
+        else toast.error(data.message);
       } catch {
         toast.error("Failed to send test email.");
       } finally {
@@ -159,9 +194,15 @@ const EmailTemplateList = ({ adminUserId }: EmailTemplateListProps) => {
     });
   };
 
-  const currentPreviewData = EMAIL_TEMPLATES.find(
-    (t) => t.id === previewTemplate,
-  );
+  const currentPreview = metaFor(previewTemplate ?? "");
+  const previewSubject = previewTemplate ? rowFor(previewTemplate)?.subject : undefined;
+  const editingMeta = editingId ? metaFor(editingId) : undefined;
+  const reviewRow = reviewId ? rowFor(reviewId) : undefined;
+  const reviewPending = reviewRow?.pending;
+  const filledDraft = applyEmailTokens(draftHtml, previewName, previewUserId);
+  const filledReview = reviewPending
+    ? applyEmailTokens(reviewPending.html, previewName, previewUserId)
+    : "";
 
   return (
     <div className="space-y-6">
@@ -172,9 +213,8 @@ const EmailTemplateList = ({ adminUserId }: EmailTemplateListProps) => {
             Preview Settings
           </CardTitle>
           <CardDescription>
-            Configure the name and user ID used in email previews and test
-            sends. The user ID is used for QR code generation in onboarding
-            emails.
+            Name and user ID fill {"{name}"}, {"{firstName}"}, and {"{userId}"} in
+            previews. The user ID is used for QR codes.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -218,67 +258,106 @@ const EmailTemplateList = ({ adminUserId }: EmailTemplateListProps) => {
             Email Templates
           </CardTitle>
           <CardDescription>
-            Preview templates in-browser or send them to a test email. Emails
-            are sent with exact production subjects and content.
+            Edits are saved in the database and stay pending until a different
+            admin approves them. Preview shows the version that sends today.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {EMAIL_TEMPLATES.map((template) => (
-              <Card key={template.id} className="flex flex-col">
-                <CardHeader className="flex-1 pb-2">
-                  <CardTitle className="text-base">{template.name}</CardTitle>
-                  <CardDescription className="text-sm">
-                    {template.description}
-                  </CardDescription>
-                  <p className="mt-2 truncate text-xs text-muted-foreground">
-                    <span className="font-medium">Subject:</span>{" "}
-                    {template.subject}
-                  </p>
-                </CardHeader>
-                <CardContent className="flex gap-2 pt-0">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="flex-1"
-                    onClick={() => handlePreview(template.id)}
-                  >
-                    <Eye className="mr-2 size-4" />
-                    Preview
-                  </Button>
-                  <Button
-                    variant="default"
-                    size="sm"
-                    className="flex-1"
-                    disabled={isPending || !testEmail}
-                    onClick={() => handleSendTest(template.id)}
-                  >
-                    {sendingTemplate === template.id && isPending ? (
-                      <Loader2 className="mr-2 size-4 animate-spin" />
-                    ) : (
-                      <Send className="mr-2 size-4" />
+            {TEMPLATES.map((template) => {
+              const row = rowFor(template.id);
+              const pending = row?.pending;
+              const mine = pending?.proposedById === adminUserId;
+              return (
+                <Card key={template.id} className="flex flex-col">
+                  <CardHeader className="flex-1 pb-2">
+                    <CardTitle className="text-base">{template.name}</CardTitle>
+                    <CardDescription className="text-sm">
+                      {template.description}
+                    </CardDescription>
+                    <p className="mt-2 truncate text-xs text-muted-foreground">
+                      <span className="font-medium">Subject:</span>{" "}
+                      {row?.subject || template.subject}
+                    </p>
+                    {row?.live && (
+                      <p className="text-xs text-muted-foreground">Saved override is live.</p>
                     )}
-                    Send
-                  </Button>
-                </CardContent>
-              </Card>
-            ))}
+                    {pending && (
+                      <p className="text-xs text-amber-700 dark:text-amber-300">
+                        {mine
+                          ? "Waiting for another admin."
+                          : `${pending.proposedByName} submitted a change.`}
+                      </p>
+                    )}
+                  </CardHeader>
+                  <CardContent className="flex flex-wrap gap-2 pt-0">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handlePreview(template.id)}
+                    >
+                      <Eye className="mr-2 size-4" />
+                      Preview
+                    </Button>
+                    {(!pending || mine) && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => openEditor(template.id)}
+                      >
+                        <Pencil className="mr-2 size-4" />
+                        Edit
+                      </Button>
+                    )}
+                    {pending && !mine && (
+                      <Button size="sm" onClick={() => setReviewId(template.id)}>
+                        Review
+                      </Button>
+                    )}
+                    {pending && mine && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={isPending}
+                        onClick={() => review(template.id, "withdraw")}
+                      >
+                        Withdraw
+                      </Button>
+                    )}
+                    <Button
+                      variant="default"
+                      size="sm"
+                      disabled={isPending || !testEmail}
+                      onClick={() => handleSendTest(template.id)}
+                    >
+                      {sendingTemplate === template.id && isPending ? (
+                        <Loader2 className="mr-2 size-4 animate-spin" />
+                      ) : (
+                        <Send className="mr-2 size-4" />
+                      )}
+                      Send
+                    </Button>
+                  </CardContent>
+                </Card>
+              );
+            })}
           </div>
         </CardContent>
       </Card>
 
-      <Dialog open={!!previewTemplate} onOpenChange={() => closePreview()}>
+      <Dialog
+        open={!!previewTemplate}
+        onOpenChange={(open) => {
+          if (!open) setPreviewTemplate(null);
+        }}
+      >
         <DialogContent className="flex h-[90vh] max-w-5xl flex-col">
           <DialogHeader>
-            <DialogTitle>
-              {currentPreviewData?.name || "Email Preview"}
-            </DialogTitle>
-            {currentPreviewData && (
-              <p className="text-sm text-muted-foreground">
-                <span className="font-medium">Subject:</span>{" "}
-                {currentPreviewData.subject}
-              </p>
-            )}
+            <DialogTitle>{currentPreview?.name || "Email Preview"}</DialogTitle>
+            <p className="text-sm text-muted-foreground">
+              <span className="font-medium">Subject:</span>{" "}
+              {previewSubject || currentPreview?.subject}
+            </p>
           </DialogHeader>
           <div className="relative flex-1 overflow-hidden rounded-md border bg-white">
             {isPreviewLoading ? (
@@ -290,9 +369,108 @@ const EmailTemplateList = ({ adminUserId }: EmailTemplateListProps) => {
                 srcDoc={previewHtml}
                 title="Email Preview"
                 className="h-full w-full"
-                sandbox="allow-same-origin"
+                sandbox=""
               />
             ) : null}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={!!editingId}
+        onOpenChange={(open) => {
+          if (!open) setEditingId(null);
+        }}
+      >
+        <DialogContent className="flex h-[90vh] max-w-5xl flex-col">
+          <DialogHeader>
+            <DialogTitle>Edit {editingMeta?.name}</DialogTitle>
+            <p className="text-sm text-muted-foreground">
+              {"{name}"}, {"{firstName}"}, and {"{userId}"} are filled in when the
+              email sends. Saving asks a second admin to approve.
+            </p>
+          </DialogHeader>
+          {draftLoading ? (
+            <div className="flex flex-1 items-center justify-center">
+              <Loader2 className="size-8 animate-spin text-muted-foreground" />
+            </div>
+          ) : (
+            <>
+              <div className="space-y-2">
+                <Label htmlFor="draft-subject">Subject</Label>
+                <Input
+                  id="draft-subject"
+                  value={draftSubject}
+                  onChange={(event) => setDraftSubject(event.target.value)}
+                />
+              </div>
+              <Textarea
+                value={draftHtml}
+                onChange={(event) => setDraftHtml(event.target.value)}
+                className="min-h-36 font-mono text-xs"
+                spellCheck={false}
+                aria-label="Email HTML"
+              />
+              <div className="relative min-h-0 flex-1 overflow-hidden rounded-md border bg-white">
+                <iframe
+                  srcDoc={filledDraft}
+                  title="Draft preview"
+                  className="h-full w-full"
+                  sandbox=""
+                />
+              </div>
+              <Button onClick={submitDraft} disabled={isPending || !draftSubject || !draftHtml}>
+                {isPending ? <Loader2 className="mr-2 size-4 animate-spin" /> : null}
+                Submit for approval
+              </Button>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={!!reviewPending}
+        onOpenChange={(open) => {
+          if (!open) setReviewId(null);
+        }}
+      >
+        <DialogContent className="flex h-[90vh] max-w-5xl flex-col">
+          <DialogHeader>
+            <DialogTitle>Review {reviewId ? metaFor(reviewId)?.name : "template"}</DialogTitle>
+            <p className="text-sm text-muted-foreground">
+              <span className="font-medium">Subject:</span> {reviewPending?.subject}
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Submitted by {reviewPending?.proposedByName}. You cannot approve your own change.
+            </p>
+          </DialogHeader>
+          <details className="text-sm">
+            <summary className="cursor-pointer text-muted-foreground">HTML source</summary>
+            <pre className="mt-2 max-h-40 overflow-auto rounded-md border p-3 text-xs">
+              {reviewPending?.html}
+            </pre>
+          </details>
+          <div className="relative min-h-0 flex-1 overflow-hidden rounded-md border bg-white">
+            <iframe
+              srcDoc={filledReview}
+              title="Pending template preview"
+              className="h-full w-full"
+              sandbox=""
+            />
+          </div>
+          <div className="flex gap-2">
+            <Button disabled={isPending || !reviewId} onClick={() => reviewId && review(reviewId, "approve")}>
+              <Check className="mr-2 size-4" />
+              Approve
+            </Button>
+            <Button
+              variant="outline"
+              disabled={isPending || !reviewId}
+              onClick={() => reviewId && review(reviewId, "reject")}
+            >
+              <X className="mr-2 size-4" />
+              Reject
+            </Button>
           </div>
         </DialogContent>
       </Dialog>

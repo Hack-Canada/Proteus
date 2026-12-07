@@ -1,13 +1,7 @@
 import { getCurrentUser } from "@/auth";
+import { renderEmailTemplate } from "@/lib/emails/stored-templates";
 import { isAdmin } from "@/lib/utils";
 import { NextRequest, NextResponse } from "next/server";
-import { render } from "@react-email/render";
-import AcceptanceEmail from "@/components/Emails/AcceptanceEmail";
-import RejectionEmail from "@/components/Emails/RejectionEmail";
-import ReminderEmail from "@/components/Emails/ReminderEmail";
-import OnboardingEmail from "@/components/Emails/OnboardingEmail";
-import HackathonPrepEmail from "@/components/Emails/HackathonPrepEmail";
-import RSVPReminder from "@/components/Emails/RSVPReminder";
 
 const VALID_TEMPLATES = [
   "acceptance",
@@ -63,31 +57,7 @@ export async function GET(
     }
     html = customHtml.replace(/\{name\}/g, name.split(" ")[0] || name);
   } else {
-    switch (template) {
-      case "acceptance":
-        html = await render(AcceptanceEmail({ name }));
-        break;
-      case "rejection":
-        html = await render(RejectionEmail({ name }));
-        break;
-      case "reminder":
-        html = await render(ReminderEmail());
-        break;
-      case "onboarding":
-        html = await render(OnboardingEmail({ name, userId }));
-        break;
-      case "hackathon-prep":
-        html = await render(HackathonPrepEmail({ name, userId }));
-        break;
-      case "rsvp-reminder":
-        html = await render(RSVPReminder({ name }));
-        break;
-      default:
-        return NextResponse.json(
-          { success: false, message: "Invalid template" },
-          { status: 400 },
-        );
-    }
+    html = (await renderEmailTemplate(template, name, userId)).html;
   }
 
   return NextResponse.json({
