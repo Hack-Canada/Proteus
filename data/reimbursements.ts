@@ -107,6 +107,7 @@ export type TravelRow = {
   teamName: string | null;
   rsvp: boolean;
   checkedIn: boolean;
+  emailVerified: boolean;
   priorMark: PriorYearMarkInfo | null;
 };
 
@@ -126,6 +127,7 @@ export async function getTravelRows(): Promise<TravelRow[]> {
       travelDecision: hackerApplications.travelDecision,
       travelApprovedAmount: hackerApplications.travelApprovedAmount,
       applicationStatus: users.applicationStatus,
+      emailVerified: users.emailVerified,
       applicationType: hackerApplications.applicationType,
       teamId: teams.id,
       teamName: teams.name,
@@ -165,6 +167,7 @@ export async function getTravelRows(): Promise<TravelRow[]> {
       teamName: row.teamName,
       rsvp: flagged(row.hasRsvp),
       checkedIn: flagged(row.hasCheckIn),
+      emailVerified: row.emailVerified != null,
       priorMark: row.priorEmail
         ? priorYearLabel({
             status: row.priorStatus ?? "",

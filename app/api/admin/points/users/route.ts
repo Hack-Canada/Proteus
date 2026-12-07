@@ -22,6 +22,7 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const page = parseInt(searchParams.get("page") || "1");
     const search = searchParams.get("search") || undefined;
+    const emailVerified = searchParams.get("emailVerified") || undefined;
     const userId = searchParams.get("userId") || undefined;
 
     if (userId) {
@@ -39,7 +40,13 @@ export async function GET(req: NextRequest) {
     }
 
     const offset = (page - 1) * RESULTS_PER_PAGE;
-    const filters = { search };
+    const filters = {
+      search,
+      emailVerified:
+        emailVerified === "yes" || emailVerified === "no"
+          ? emailVerified
+          : undefined,
+    };
 
     const [users, total] = await Promise.all([
       getCheckedInUsersWithBalance(offset, filters),

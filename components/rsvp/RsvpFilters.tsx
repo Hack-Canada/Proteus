@@ -12,6 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Search, X } from "lucide-react";
 import { useState } from "react";
+import { EmailVerifiedFilter } from "@/components/search/EmailVerifiedSelect";
 
 const TSHIRT_SIZES = ["XS", "S", "M", "L", "XL", "XXL"];
 
@@ -73,9 +74,12 @@ const RsvpFilters = () => {
         </SelectContent>
       </Select>
 
+      <EmailVerifiedFilter />
+
       {(searchParams.get("name") ||
         searchParams.get("tshirt") ||
-        searchParams.get("diet")) && (
+        searchParams.get("diet") ||
+        searchParams.get("verified")) && (
         <Button variant="ghost" size="sm" onClick={clearFilters}>
           <X className="mr-1 size-4" />
           Clear

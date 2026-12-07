@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { SearchInput } from "@/components/ui/search-input";
 import { RoleSelect } from "./RoleSelect";
 import { StatusSelect } from "./StatusSelect";
+import { EmailVerifiedSelect } from "./EmailVerifiedSelect";
 
 const schema = z.object({
   name: z.string().optional(),
@@ -25,6 +26,7 @@ const schema = z.object({
       "rejected",
     ])
     .optional(),
+  emailVerified: z.enum(["all", "yes", "no"]).optional(),
 });
 
 type SearchFormValues = z.infer<typeof schema>;
@@ -39,6 +41,7 @@ export const UserSearch = () => {
       role: "all",
       email: "",
       status: "all",
+      emailVerified: "all",
     },
   });
 
@@ -75,6 +78,7 @@ export const UserSearch = () => {
             />
             <RoleSelect form={form} />
             <StatusSelect form={form} />
+            <EmailVerifiedSelect form={form} />
           </div>
 
           <div className="flex items-center gap-4 border-t pt-6">

@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { getDownloadableRsvpList } from "@/acceptance-scripts/actions/download-file";
+import type { RsvpListFilters } from "@/data/rsvps";
 import { saveAs } from "file-saver";
 import { Download, Loader2 } from "lucide-react";
 
@@ -27,7 +28,7 @@ const convertArrayToCSV = (data: Record<string, unknown>[]) => {
   ].join("\n");
 };
 
-const RsvpDownload = () => {
+const RsvpDownload = ({ filters }: { filters?: RsvpListFilters }) => {
   const [isPending, startTransition] = useTransition();
   const [format, setFormat] = useState<"csv" | "json">("csv");
 
@@ -35,7 +36,7 @@ const RsvpDownload = () => {
     setFormat(fileType);
     startTransition(async () => {
       try {
-        const data = await getDownloadableRsvpList();
+        const data = await getDownloadableRsvpList(filters);
 
         if ("error" in data) {
           toast.error("Unauthorized");

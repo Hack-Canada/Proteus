@@ -63,6 +63,9 @@ export default function CriteriaBulkAction({
     ("pending" | "waitlisted")[]
   >(["pending"]);
   const [targetAction, setTargetAction] = useState<TargetAction>("accepted");
+  const [emailVerified, setEmailVerified] = useState<"all" | "yes" | "no">(
+    "all",
+  );
 
   // Preview state
   const [previewData, setPreviewData] =
@@ -84,6 +87,7 @@ export default function CriteriaBulkAction({
         minReviewCount,
         currentStatuses: selectedStatuses,
         targetAction,
+        ...(emailVerified === "all" ? {} : { emailVerified }),
       };
 
       const res = await fetch("/api/criteria-preview", {
@@ -107,6 +111,7 @@ export default function CriteriaBulkAction({
     minReviewCount,
     selectedStatuses,
     targetAction,
+    emailVerified,
   ]);
 
   // Debounced preview fetch
@@ -134,6 +139,8 @@ export default function CriteriaBulkAction({
     parts.push(`Confidence ${confidenceRange[0]}%-${confidenceRange[1]}%`);
     parts.push(`Min ${minReviewCount} reviews`);
     parts.push(`Status: ${selectedStatuses.join(", ")}`);
+    if (emailVerified === "yes") parts.push("Email verified");
+    if (emailVerified === "no") parts.push("Email not verified");
     return parts.join(", ");
   };
 
@@ -267,6 +274,25 @@ export default function CriteriaBulkAction({
                     </div>
                   </div>
                 </div>
+              </div>
+
+              <div className="space-y-3">
+                <Label className="text-sm font-medium">Email verified</Label>
+                <Select
+                  value={emailVerified}
+                  onValueChange={(value) =>
+                    setEmailVerified(value as "all" | "yes" | "no")
+                  }
+                >
+                  <SelectTrigger className="w-full md:w-64">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Any</SelectItem>
+                    <SelectItem value="yes">Verified</SelectItem>
+                    <SelectItem value="no">Not verified</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
 
               {/* Action Selector */}

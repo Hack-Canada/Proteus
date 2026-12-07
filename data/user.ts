@@ -2,6 +2,7 @@ import { RESULTS_PER_PAGE } from "@/lib/constants";
 import { db, ensureDecisionEmailColumn } from "@/lib/db";
 import { users, accounts } from "@/lib/db/schema";
 import { and, count, desc, eq, ilike, or } from "drizzle-orm";
+import { emailVerifiedWhere } from "@/lib/email-verified";
 
 type User = typeof users.$inferSelect;
 
@@ -109,35 +110,57 @@ export const getNumUsers = async () => {
   }
 };
 
+function userSearchConditions(
+  role: string,
+  name: string,
+  email: string,
+  status: string,
+  emailVerified?: string,
+) {
+  const conditions = [];
+
+  if (role !== "all") {
+    conditions.push(eq(users.role, role));
+  }
+
+  if (name) {
+    conditions.push(ilike(users.name, `%${name}%`));
+  }
+
+  if (email) {
+    conditions.push(ilike(users.email, `%${email}%`));
+  }
+
+  if (status !== "all") {
+    if (status === "noApplication") {
+      conditions.push(eq(users.applicationStatus, "not_applied"));
+    } else {
+      conditions.push(eq(users.applicationStatus, status));
+    }
+  }
+
+  const verified = emailVerifiedWhere(emailVerified);
+  if (verified) conditions.push(verified);
+
+  return conditions;
+}
+
 export const getUsersSearch = async (
   role: string,
   name: string,
   email: string,
   status: string,
   offsetAmt: number,
+  emailVerified?: string,
 ) => {
   try {
-    const conditions = [];
-
-    if (role !== "all") {
-      conditions.push(eq(users.role, role));
-    }
-
-    if (name) {
-      conditions.push(ilike(users.name, `%${name}%`));
-    }
-
-    if (email) {
-      conditions.push(ilike(users.email, `%${email}%`));
-    }
-
-    if (status !== "all") {
-      if (status === "noApplication") {
-        conditions.push(eq(users.applicationStatus, "not_applied"));
-      } else {
-        conditions.push(eq(users.applicationStatus, status));
-      }
-    }
+    const conditions = userSearchConditions(
+      role,
+      name,
+      email,
+      status,
+      emailVerified,
+    );
 
     return await db
       .select()
@@ -157,29 +180,16 @@ export const getNumUsersSearch = async (
   name: string,
   email: string,
   status: string,
+  emailVerified?: string,
 ) => {
   try {
-    const conditions = [];
-
-    if (role !== "all") {
-      conditions.push(eq(users.role, role));
-    }
-
-    if (name) {
-      conditions.push(ilike(users.name, `%${name}%`));
-    }
-
-    if (email) {
-      conditions.push(ilike(users.email, `%${email}%`));
-    }
-
-    if (status !== "all") {
-      if (status === "noApplication") {
-        conditions.push(eq(users.applicationStatus, "not_applied"));
-      } else {
-        conditions.push(eq(users.applicationStatus, status));
-      }
-    }
+    const conditions = userSearchConditions(
+      role,
+      name,
+      email,
+      status,
+      emailVerified,
+    );
 
     const results = await db
       .select({ count: count() })

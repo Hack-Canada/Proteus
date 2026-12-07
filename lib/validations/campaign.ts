@@ -9,6 +9,7 @@ export const audienceFilterSchema = z.object({
   levelOfStudy: z.string().optional(),
   roles: z.array(z.string()).optional(),
   searchQuery: z.string().optional(),
+  emailVerified: z.enum(["yes", "no", "any"]).optional(),
 });
 
 export type AudienceFilterInput = z.infer<typeof audienceFilterSchema>;

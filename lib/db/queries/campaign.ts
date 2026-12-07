@@ -20,6 +20,7 @@ import {
   type NewEmailCampaignRecipient,
   type EmailCampaign,
 } from "../schema";
+import { emailVerifiedWhere } from "@/lib/email-verified";
 
 export type CampaignStatus =
   | "draft"
@@ -40,6 +41,7 @@ export type AudienceFilter = {
   levelOfStudy?: string;
   roles?: string[];
   searchQuery?: string;
+  emailVerified?: "yes" | "no" | "any";
 };
 
 export async function getAllCampaigns() {
@@ -227,6 +229,9 @@ export async function queryUsersWithFilter(filter: AudienceFilter) {
   if (filter.roles && filter.roles.length > 0) {
     conditions.push(inArray(users.role, filter.roles));
   }
+
+  const verified = emailVerifiedWhere(filter.emailVerified);
+  if (verified) conditions.push(verified);
 
   if (filter.searchQuery) {
     conditions.push(

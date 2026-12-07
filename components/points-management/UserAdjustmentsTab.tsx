@@ -14,6 +14,13 @@ import {
 } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Search, Settings, ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { toast } from "sonner";
 import UserManageDialog from "./UserManageDialog";
 
@@ -33,6 +40,7 @@ interface PaginatedResponse {
 
 export default function UserAdjustmentsTab() {
   const [search, setSearch] = useState("");
+  const [emailVerified, setEmailVerified] = useState("all");
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
@@ -46,6 +54,9 @@ export default function UserAdjustmentsTab() {
       const params = new URLSearchParams();
       params.set("page", page.toString());
       if (search) params.set("search", search);
+      if (emailVerified === "yes" || emailVerified === "no") {
+        params.set("emailVerified", emailVerified);
+      }
 
       const res = await fetch(`/api/admin/points/users?${params}`);
       const data = await res.json();
@@ -62,7 +73,7 @@ export default function UserAdjustmentsTab() {
     } finally {
       setLoading(false);
     }
-  }, [page, search]);
+  }, [page, search, emailVerified]);
 
   useEffect(() => {
     const debounce = setTimeout(() => {
@@ -104,6 +115,22 @@ export default function UserAdjustmentsTab() {
                 className="pl-9"
               />
             </div>
+            <Select
+              value={emailVerified}
+              onValueChange={(value) => {
+                setEmailVerified(value);
+                setPage(1);
+              }}
+            >
+              <SelectTrigger className="w-[180px]">
+                <SelectValue placeholder="Email verified" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Email: any</SelectItem>
+                <SelectItem value="yes">Email: verified</SelectItem>
+                <SelectItem value="no">Email: not verified</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
         </CardContent>
       </Card>

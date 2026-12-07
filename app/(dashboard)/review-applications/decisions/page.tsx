@@ -10,7 +10,9 @@ import {
   hackerApplications,
   users,
 } from "@/lib/db/schema";
-import { desc, eq, sql, count } from "drizzle-orm";
+import { and, desc, eq, sql, count } from "drizzle-orm";
+import { emailVerifiedParam, emailVerifiedWhere } from "@/lib/email-verified";
+import { EmailVerifiedFilter } from "@/components/search/EmailVerifiedSelect";
 import Container from "@/components/Container";
 import PageBanner from "@/components/PageBanner";
 import AdminApplicationList from "@/components/review/AdminApplicationList";
@@ -48,9 +50,15 @@ export default async function AdminApplicationsPage(
       | "internalResult") ?? "reviewCount";
   const sortOrder = (searchParams["order"] as "asc" | "desc") ?? "desc";
 
+  const emailVerified = emailVerifiedParam(searchParams["verified"]);
+  const verified = emailVerifiedWhere(emailVerified);
+  const submitted = eq(hackerApplications.submissionStatus, "submitted");
+  const listWhere = verified ? and(submitted, verified) : submitted;
+
   const params = new URLSearchParams();
   params.set("sort", sortField);
   params.set("order", sortOrder);
+  if (emailVerified) params.set("verified", emailVerified);
 
   // Get last normalized timestamp
   const lastNormalizedResult = await db
@@ -62,11 +70,17 @@ export default async function AdminApplicationsPage(
   const lastNormalizedAt = lastNormalizedResult[0]?.lastNormalizedAt || null;
 
   const [totalApplications, applications, statusCounts] = await Promise.all([
-    db
-      .select({ count: count() })
-      .from(hackerApplications)
-      .where(eq(hackerApplications.submissionStatus, "submitted"))
-      .then((result) => result[0].count),
+    (verified
+      ? db
+          .select({ count: count() })
+          .from(hackerApplications)
+          .innerJoin(users, eq(users.id, hackerApplications.userId))
+          .where(listWhere)
+      : db
+          .select({ count: count() })
+          .from(hackerApplications)
+          .where(submitted)
+    ).then((result) => result[0].count),
     db
       .select({
         id: hackerApplications.id,
@@ -97,7 +111,7 @@ export default async function AdminApplicationsPage(
       })
       .from(hackerApplications)
       .innerJoin(users, eq(users.id, hackerApplications.userId))
-      .where(eq(hackerApplications.submissionStatus, "submitted"))
+      .where(listWhere)
       .orderBy(
         (() => {
           switch (sortField) {
@@ -179,6 +193,9 @@ export default async function AdminApplicationsPage(
       />
 
       <div className="space-y-4 md:space-y-6">
+        <div className="flex justify-end">
+          <EmailVerifiedFilter />
+        </div>
         {listed.length > 0 && (
           <p className="text-sm font-medium text-muted-foreground max-md:text-center">
             Displaying users {start + 1} - {start + listed.length} from{" "}
@@ -203,7 +220,9 @@ export default async function AdminApplicationsPage(
             </>
           ) : (
             <p className="text-sm text-muted-foreground">
-              No applications have been submitted yet.
+              {emailVerified
+                ? "No applications match this email verification filter."
+                : "No applications have been submitted yet."}
             </p>
           )}
         </div>
