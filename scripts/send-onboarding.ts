@@ -267,11 +267,15 @@ const main = async () => {
 
   for (const user of recipients) {
     try {
-      const firstName = user.name.split(" ")[0] || "Hacker";
-      const html = await renderEmail(firstName, user.id);
-      await sendEmail(user.email, subject, html);
+      const name = user.name?.trim() || "Hacker";
+      const html = await renderEmail(name, user.id);
+      await sendEmail(
+        user.email,
+        applyEmailTokens(subject, name, user.id),
+        html,
+      );
 
-      console.log(`✅ Sent → ${user.email} (${firstName})`);
+      console.log(`✅ Sent → ${user.email} (${name})`);
       successCount++;
       await new Promise((resolve) => setTimeout(resolve, 150));
     } catch (error) {

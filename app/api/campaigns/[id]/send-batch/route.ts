@@ -13,6 +13,7 @@ import { createAuditLog } from "@/lib/db/queries/audit-log";
 import { canSendEmail } from "@/lib/email-switch";
 import { sendEmail } from "@/lib/ses";
 import { renderEmailTemplate } from "@/lib/emails/stored-templates";
+import { applyEmailTokens } from "@/lib/emails/template-tokens";
 
 export const maxDuration = 60;
 
@@ -43,7 +44,7 @@ async function renderTemplate(
   customHtml?: string | null,
 ): Promise<string> {
   if (templateId === "custom" && customHtml) {
-    return customHtml;
+    return applyEmailTokens(customHtml, name, userId);
   }
 
   return (await renderEmailTemplate(templateId, name, userId)).html;
@@ -170,15 +171,19 @@ export async function POST(
       }
 
       try {
-        const firstName = recipient.name.split(" ")[0] || recipient.name;
         const html = await renderTemplate(
           campaign.templateId,
-          firstName,
+          recipient.name,
           recipient.userId,
           campaign.customHtml,
         );
+        const subject = applyEmailTokens(
+          campaign.subject,
+          recipient.name,
+          recipient.userId,
+        );
 
-        const result = await sendEmail(recipient.email, campaign.subject, html);
+        const result = await sendEmail(recipient.email, subject, html);
 
         if ("error" in result) {
           await updateRecipientStatus(recipient.id, "failed", result.error);

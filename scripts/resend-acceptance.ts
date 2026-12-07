@@ -102,9 +102,9 @@ async function savedTemplate() {
   }
 }
 
-async function renderEmail(name: string): Promise<string> {
+async function renderEmail(name: string, userId: string): Promise<string> {
   const live = await savedTemplate();
-  if (live) return applyEmailTokens(live.html, name, "");
+  if (live) return applyEmailTokens(live.html, name, userId);
 
   const element = createElement(
     Suspense,
@@ -249,7 +249,7 @@ const main = async () => {
 
   // ── Verify render works before sending to everyone ────────────────────
   const liveTemplate = await savedTemplate();
-  const testHtml = await renderEmail("Test");
+  const testHtml = await renderEmail("Test User", "test-user-id");
   if (!testHtml || (!liveTemplate && testHtml.length < 500)) {
     console.error("❌ Email render produced empty/invalid HTML. Aborting.");
     console.error(`   Rendered length: ${testHtml?.length ?? 0}`);
@@ -267,11 +267,15 @@ const main = async () => {
 
   for (const user of accepted) {
     try {
-      const firstName = user.name.split(" ")[0] || "Hacker";
-      const html = await renderEmail(firstName);
-      await sendEmail(user.email, subject, html);
+      const name = user.name?.trim() || "Hacker";
+      const html = await renderEmail(name, user.id);
+      await sendEmail(
+        user.email,
+        applyEmailTokens(subject, name, user.id),
+        html,
+      );
 
-      console.log(`✅ Sent → ${user.email} (${firstName})`);
+      console.log(`✅ Sent → ${user.email} (${name})`);
       successCount++;
       await new Promise((resolve) => setTimeout(resolve, 150));
     } catch (error) {

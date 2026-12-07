@@ -115,12 +115,12 @@ export async function renderEmailTemplate(templateId: string, name: string, user
   }
   if (live) {
     return {
-      subject: live.subject,
+      subject: applyEmailTokens(live.subject, name, userId),
       html: applyEmailTokens(live.html, name, userId),
     };
   }
   return {
-    subject: meta.subject,
+    subject: applyEmailTokens(meta.subject, name, userId),
     html: await renderCodeTemplate(templateId, name, userId),
   };
 }
