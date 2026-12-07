@@ -1,30 +1,18 @@
-type ActionType = "create" | "view" | "update" | "delete" | string;
+const styles: Record<string, string> = {
+  create:
+    "bg-emerald-100 text-emerald-950 dark:bg-emerald-950 dark:text-emerald-100",
+  update: "bg-primary/15 text-primary",
+  delete: "bg-destructive/15 text-destructive",
+  view: "bg-secondary text-secondary-foreground",
+};
 
-interface ActionBadgeProps {
-  action: ActionType;
-}
-
-export function ActionBadge({ action }: ActionBadgeProps) {
-  const getActionStyles = (action: ActionType) => {
-    switch (action) {
-      case "create":
-        return "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300";
-      case "update":
-        return "bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300";
-      case "delete":
-        return "bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300";
-      default:
-        return "bg-gray-100 text-gray-700 dark:bg-gray-900 dark:text-gray-300";
-    }
-  };
-
+export function ActionBadge({ action }: { action: string }) {
+  const label = action.charAt(0).toUpperCase() + action.slice(1);
   return (
     <span
-      className={`rounded-full px-2 py-1 text-xs font-medium ${getActionStyles(
-        action,
-      )}`}
+      className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${styles[action] ?? "bg-muted text-foreground"}`}
     >
-      {action}
+      {label}
     </span>
   );
 }

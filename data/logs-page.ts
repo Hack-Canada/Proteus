@@ -1,9 +1,19 @@
 import { RESULTS_PER_PAGE } from "@/lib/constants";
-import { getAuditLogs, getNumAuditLogs } from "@/lib/db/queries/audit-log";
-import { type AuditLog } from "@/lib/db/schema";
 import { db } from "@/lib/db";
-import { auditLogs } from "@/lib/db/schema";
-import { and, eq, gte, lte, sql, count, ilike } from "drizzle-orm";
+import { auditLogs, users } from "@/lib/db/schema";
+import {
+  and,
+  count,
+  desc,
+  eq,
+  gte,
+  ilike,
+  inArray,
+  lte,
+  ne,
+  or,
+  type SQL,
+} from "drizzle-orm";
 
 interface GetLogsProps {
   page?: string;
@@ -13,6 +23,59 @@ interface GetLogsProps {
   entityType?: string;
   fromDate?: string;
   toDate?: string;
+  flag?: string;
+}
+
+const ACTIONS = ["create", "update", "delete", "view"] as const;
+
+export const LOG_FLAG_KEYS = [
+  "failed-logins",
+  "unauthorized",
+  "role-escalations",
+  "bulk-updates",
+  "errors",
+] as const;
+
+export type LogFlagKey = (typeof LOG_FLAG_KEYS)[number];
+
+function parseDay(value: string | undefined, end = false) {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
+  const date = new Date(end ? `${value}T23:59:59` : `${value}T00:00:00`);
+  return Number.isNaN(date.getTime()) ? undefined : date;
+}
+
+function likePattern(value: string) {
+  return `%${value.replace(/[\\%_]/g, "\\$&")}%`;
+}
+
+/** Same predicates as the five counts. A flag the page does not know is ignored. */
+export function flagCondition(flag: string | undefined): SQL | undefined {
+  switch (flag) {
+    case "failed-logins":
+      return and(
+        eq(auditLogs.entityType, "session"),
+        ilike(auditLogs.metadata, "%Failed login%"),
+      );
+    case "unauthorized":
+      return ilike(auditLogs.metadata, "%Unauthorized%");
+    case "role-escalations":
+      return and(
+        eq(auditLogs.entityType, "user"),
+        ilike(auditLogs.newValue, '%"role":"admin"%'),
+      );
+    case "bulk-updates":
+      return eq(auditLogs.entityType, "bulk-status-update");
+    case "errors":
+      return and(
+        or(
+          ilike(auditLogs.metadata, "%Failed%"),
+          ilike(auditLogs.metadata, "%error%"),
+        ),
+        ne(auditLogs.entityType, "session"),
+      );
+    default:
+      return undefined;
+  }
 }
 
 export const getLogs = async ({
@@ -23,77 +86,76 @@ export const getLogs = async ({
   entityType,
   fromDate,
   toDate,
+  flag,
 }: GetLogsProps = {}) => {
-  const start = (Number(page) - 1) * Number(perPage);
+  const perPageNum = Math.min(
+    Math.max(Number(perPage) || RESULTS_PER_PAGE, 1),
+    100,
+  );
+  const pageNum = Math.max(Number(page) || 1, 1);
+  const start = (pageNum - 1) * perPageNum;
+  const safeSearch = search.trim().slice(0, 200);
+  const from = parseDay(fromDate);
+  const to = parseDay(toDate, true);
+  const activeAction = ACTIONS.find((item) => item === action);
+  const activeFlag = flagCondition(flag);
 
-  const params = new URLSearchParams();
-  if (search) params.append("search", search);
-  if (action && action !== "all") params.append("action", action);
+  const conditions: SQL[] = [];
+  if (activeAction) conditions.push(eq(auditLogs.action, activeAction));
   if (entityType && entityType !== "all")
-    params.append("entityType", entityType);
-  if (fromDate) params.append("fromDate", fromDate);
-  if (toDate) params.append("toDate", toDate);
+    conditions.push(eq(auditLogs.entityType, entityType));
+  if (from) conditions.push(gte(auditLogs.createdAt, from));
+  if (to) conditions.push(lte(auditLogs.createdAt, to));
+  if (activeFlag) conditions.push(activeFlag);
 
-  const hasFilters = action || entityType || fromDate || toDate;
-
-  if (hasFilters) {
-    const filters: {
-      action?: "create" | "update" | "delete";
-      entityType?: string;
-      fromDate?: Date;
-      toDate?: Date;
-    } = {};
-
-    if (action && action !== "all") {
-      filters.action = action as "create" | "update" | "delete";
-    }
-    if (entityType && entityType !== "all") {
-      filters.entityType = entityType;
-    }
-    if (fromDate) {
-      filters.fromDate = new Date(fromDate);
-    }
-    if (toDate) {
-      filters.toDate = new Date(toDate + "T23:59:59");
-    }
-
-    const conditions = [];
-    if (filters.action) conditions.push(eq(auditLogs.action, filters.action));
-    if (filters.entityType)
-      conditions.push(eq(auditLogs.entityType, filters.entityType));
-    if (filters.fromDate)
-      conditions.push(gte(auditLogs.createdAt, filters.fromDate));
-    if (filters.toDate)
-      conditions.push(lte(auditLogs.createdAt, filters.toDate));
-
-    const whereClause =
-      conditions.length > 0 ? and(...conditions) : undefined;
-
-    const [countResult] = await db
-      .select({ count: count() })
-      .from(auditLogs)
-      .where(whereClause);
-
-    const logs = (await getAuditLogs(
-      Number(perPage),
-      start,
-      filters,
-    )) as AuditLog[];
-
-    return {
-      logs,
-      totalLogs: Number(countResult.count),
-      start,
-      params: params.toString(),
-    };
+  if (safeSearch) {
+    const pattern = likePattern(safeSearch);
+    // ponytail: ILIKE scan across the log text, plus at most 50 matching users. Upgrade path is a trigram index if this table gets large.
+    const textMatch = or(
+      ilike(auditLogs.metadata, pattern),
+      ilike(auditLogs.previousValue, pattern),
+      ilike(auditLogs.newValue, pattern),
+      ilike(auditLogs.entityId, pattern),
+      ilike(auditLogs.entityType, pattern),
+      ilike(auditLogs.action, pattern),
+    );
+    const matchedUsers = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(or(ilike(users.name, pattern), ilike(users.email, pattern)))
+      .limit(50);
+    const ids = matchedUsers.map((user) => user.id);
+    const searchCondition =
+      ids.length > 0 && textMatch
+        ? or(textMatch, inArray(auditLogs.userId, ids))
+        : textMatch;
+    if (searchCondition) conditions.push(searchCondition);
   }
 
-  const totalLogs = await getNumAuditLogs();
-  const logs = (await getAuditLogs(Number(perPage), start)) as AuditLog[];
+  const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+  const [countResult] = await db
+    .select({ count: count() })
+    .from(auditLogs)
+    .where(whereClause);
+  const logs = await db
+    .select()
+    .from(auditLogs)
+    .where(whereClause)
+    .orderBy(desc(auditLogs.createdAt))
+    .limit(perPageNum)
+    .offset(start);
+
+  const params = new URLSearchParams();
+  if (safeSearch) params.set("search", safeSearch);
+  if (activeAction) params.set("action", activeAction);
+  if (entityType && entityType !== "all") params.set("entityType", entityType);
+  if (from && fromDate) params.set("fromDate", fromDate);
+  if (to && toDate) params.set("toDate", toDate);
+  if (activeFlag && flag) params.set("flag", flag);
 
   return {
     logs,
-    totalLogs,
+    totalLogs: Number(countResult.count),
     start,
     params: params.toString(),
   };
@@ -104,7 +166,7 @@ export const getDistinctEntityTypes = async () => {
     const results = await db
       .selectDistinct({ entityType: auditLogs.entityType })
       .from(auditLogs);
-    return results.map((r) => r.entityType);
+    return results.map((row) => row.entityType);
   } catch {
     return [];
   }
@@ -120,61 +182,28 @@ export interface LogFlags {
 
 export const getLogFlags = async (): Promise<LogFlags> => {
   try {
-    const [
-      [failedLoginsResult],
-      [unauthorizedResult],
-      [roleEscalationsResult],
-      [bulkUpdatesResult],
-      [errorsResult],
-    ] = await Promise.all([
-      // Failed logins: session entity type with "Failed login" in metadata
-      db
-        .select({ count: count() })
-        .from(auditLogs)
-        .where(
-          and(
-            eq(auditLogs.entityType, "session"),
-            ilike(auditLogs.metadata, "%Failed login%")
-          )
-        ),
-      // Unauthorized access attempts: metadata contains "Unauthorized"
-      db
-        .select({ count: count() })
-        .from(auditLogs)
-        .where(ilike(auditLogs.metadata, "%Unauthorized%")),
-      // Role escalations: user entity type with newValue containing "admin"
-      db
-        .select({ count: count() })
-        .from(auditLogs)
-        .where(
-          and(
-            eq(auditLogs.entityType, "user"),
-            ilike(auditLogs.newValue, '%"role":"admin"%')
-          )
-        ),
-      // Bulk status changes
-      db
-        .select({ count: count() })
-        .from(auditLogs)
-        .where(eq(auditLogs.entityType, "bulk-status-update")),
-      // Errors/failures (excluding login failures to avoid double counting)
-      db
-        .select({ count: count() })
-        .from(auditLogs)
-        .where(
-          and(
-            sql`(${auditLogs.metadata} ILIKE '%Failed%' OR ${auditLogs.metadata} ILIKE '%error%')`,
-            sql`${auditLogs.entityType} != 'session'`
-          )
-        ),
-    ]);
-
+    const keys = [
+      "failed-logins",
+      "unauthorized",
+      "role-escalations",
+      "bulk-updates",
+      "errors",
+    ] as const;
+    const counts = await Promise.all(
+      keys.map(async (key) => {
+        const [row] = await db
+          .select({ count: count() })
+          .from(auditLogs)
+          .where(flagCondition(key));
+        return Number(row.count);
+      }),
+    );
     return {
-      failedLogins: Number(failedLoginsResult.count),
-      unauthorizedAttempts: Number(unauthorizedResult.count),
-      roleEscalations: Number(roleEscalationsResult.count),
-      bulkUpdates: Number(bulkUpdatesResult.count),
-      errors: Number(errorsResult.count),
+      failedLogins: counts[0],
+      unauthorizedAttempts: counts[1],
+      roleEscalations: counts[2],
+      bulkUpdates: counts[3],
+      errors: counts[4],
     };
   } catch (error) {
     console.error("Error fetching log flags:", error);
