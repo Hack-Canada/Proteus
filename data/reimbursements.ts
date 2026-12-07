@@ -127,7 +127,11 @@ export async function getTravelRows(): Promise<TravelRow[]> {
       travelDecision: hackerApplications.travelDecision,
       travelApprovedAmount: hackerApplications.travelApprovedAmount,
       applicationStatus: users.applicationStatus,
-      emailVerified: users.emailVerified,
+      emailVerified: sql<boolean>`(${users.emailVerified} IS NOT NULL OR EXISTS (
+        SELECT 1 FROM "account"
+        WHERE "account"."userId" = ${users.id}
+          AND "account".provider IN ('google', 'github')
+      ))`,
       applicationType: hackerApplications.applicationType,
       teamId: teams.id,
       teamName: teams.name,
@@ -167,7 +171,7 @@ export async function getTravelRows(): Promise<TravelRow[]> {
       teamName: row.teamName,
       rsvp: flagged(row.hasRsvp),
       checkedIn: flagged(row.hasCheckIn),
-      emailVerified: row.emailVerified != null,
+      emailVerified: flagged(row.emailVerified),
       priorMark: row.priorEmail
         ? priorYearLabel({
             status: row.priorStatus ?? "",

@@ -66,6 +66,7 @@ const APPLICATION_STATUSES = [
   { value: "waitlisted", label: "Waitlisted" },
   { value: "cancelled", label: "Cancelled" },
   { value: "not_applied", label: "Not Applied" },
+  { value: "draft", label: "Drafts" },
 ];
 
 export function AudienceBuilder({ value, onChange, disabled }: Props) {
