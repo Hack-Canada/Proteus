@@ -3,12 +3,20 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { Check, Copy } from "lucide-react";
 import { RESULTS_PER_PAGE } from "@/lib/constants";
 import type { LogFlags } from "@/data/logs-page";
 import { cn } from "@/lib/utils";
 import { formatDate } from "@/lib/utils";
-import { ActionBadge } from "./ActionBadge";
-import { prettyStored, readValueDiff } from "./diff-values";
+import {
+  PERSON_ENTITY_TYPES,
+  eventHeadline,
+  humanizeKey,
+  prettyStored,
+  readMeta,
+  readValueDiff,
+  tableValue,
+} from "./diff-values";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -29,6 +37,7 @@ export type LogRow = {
   newValue: string | null;
   metadata: string | null;
   userId: string;
+  subject: { id: string; name: string | null; email: string | null } | null;
   user: { id: string; name: string | null; email: string | null } | null;
 };
 
@@ -41,22 +50,29 @@ const FLAGS: { key: string; label: string; countKey: keyof LogFlags }[] = [
 ];
 
 function entityLabel(type: string) {
-  const spaced = type
-    .replace(/([a-z])([A-Z])/g, "$1 $2")
-    .replace(/[-_]/g, " ");
-  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+  return humanizeKey(type);
 }
 
 function entityHref(type: string, id: string) {
   if (type === "hackerApplication") return `/applications/${id}`;
-  if (type === "user") return `/users/${id}`;
+  if (type === "user" || type === "travelReimbursement" || type === "session") {
+    return `/users/${id}`;
+  }
   return null;
 }
 
-function kindLabel(kind: "added" | "removed" | "changed") {
-  if (kind === "added") return "Added";
-  if (kind === "removed") return "Removed";
-  return "Changed";
+function whoName(log: LogRow) {
+  return log.user?.name || log.userId;
+}
+
+function storyOf(log: LogRow) {
+  const read = readValueDiff(log.previousValue, log.newValue);
+  const meta = readMeta(log.metadata);
+  return {
+    read,
+    meta,
+    headline: eventHeadline(read.changes, read.unparsed, meta, entityLabel(log.entityType)),
+  };
 }
 
 export function LogsExplorer({
@@ -136,22 +152,18 @@ export function LogsExplorer({
     select(logs[next].id, true);
   };
 
-  const hasFilters =
+  const hasFilters = Boolean(
     searchParams.get("action") ||
-    searchParams.get("entityType") ||
-    searchParams.get("fromDate") ||
-    searchParams.get("toDate") ||
-    searchParams.get("search") ||
-    searchParams.get("flag");
-
-  const diff = selected
-    ? readValueDiff(selected.previousValue, selected.newValue)
-    : null;
+      searchParams.get("entityType") ||
+      searchParams.get("fromDate") ||
+      searchParams.get("toDate") ||
+      searchParams.get("search") ||
+      searchParams.get("flag"),
+  );
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-2">
-      <div className="flex flex-wrap gap-2" aria-label="Flagged activity">
+    <div className="space-y-8">
+      <div className="flex flex-wrap gap-2" aria-label="Flags for the whole log">
         {FLAGS.map((flag) => {
           const count = flags[flag.countKey];
           const pressed = activeFlag === flag.key;
@@ -162,143 +174,136 @@ export function LogsExplorer({
               aria-pressed={pressed}
               onClick={() => updateFilter("flag", pressed ? "" : flag.key)}
               className={cn(
-                "inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm transition-colors",
+                "inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                 pressed
                   ? "border-primary bg-primary text-primary-foreground"
                   : "bg-card text-foreground hover:bg-muted",
               )}
             >
-              <span>{flag.label}</span>
+              {flag.label}
               <span className="tabular-nums">{count}</span>
             </button>
           );
         })}
       </div>
-        <p className="text-sm text-muted-foreground">
-          Counts cover the whole log, not the current filters.
-        </p>
-      </div>
 
-      <div className="grid items-start gap-8 lg:grid-cols-[minmax(17rem,22rem)_minmax(0,1fr)]">
-        <div className="flex flex-col gap-4 lg:sticky lg:top-4 lg:max-h-[calc(100svh-2rem)]">
-          <form
-            className="space-y-3"
-            onSubmit={(event) => {
-              event.preventDefault();
-              updateFilter("search", query.trim());
-            }}
+      <form
+        className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(14rem,1.4fr)_repeat(4,minmax(8rem,0.7fr))_auto]"
+        onSubmit={(event) => {
+          event.preventDefault();
+          updateFilter("search", query.trim());
+        }}
+      >
+        <div className="space-y-1 sm:col-span-2 lg:col-span-1">
+          <Label htmlFor="log-search">Search</Label>
+          <Input
+            id="log-search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Name, email, or stored text"
+          />
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="log-action">Action</Label>
+          <Select
+            value={searchParams.get("action") ?? "all"}
+            onValueChange={(value) => updateFilter("action", value)}
           >
-            <div className="space-y-1">
-              <Label htmlFor="log-search">Search</Label>
-              <Input
-                id="log-search"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Name, email, record, or stored text"
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <Label htmlFor="log-action">Action</Label>
-                <Select
-                  value={searchParams.get("action") ?? "all"}
-                  onValueChange={(value) => updateFilter("action", value)}
-                >
-                  <SelectTrigger id="log-action">
-                    <SelectValue placeholder="Action" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All</SelectItem>
-                    <SelectItem value="create">Create</SelectItem>
-                    <SelectItem value="update">Update</SelectItem>
-                    <SelectItem value="delete">Delete</SelectItem>
-                    <SelectItem value="view">View</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="log-record">Record</Label>
-                <Select
-                  value={searchParams.get("entityType") ?? "all"}
-                  onValueChange={(value) => updateFilter("entityType", value)}
-                >
-                  <SelectTrigger id="log-record">
-                    <SelectValue placeholder="Record" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All</SelectItem>
-                    {entityTypes.map((type) => (
-                      <SelectItem key={type} value={type}>
-                        {entityLabel(type)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="log-from">From</Label>
-                <Input
-                  id="log-from"
-                  type="date"
-                  value={searchParams.get("fromDate") ?? ""}
-                  onChange={(event) => updateFilter("fromDate", event.target.value)}
-                />
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="log-to">To</Label>
-                <Input
-                  id="log-to"
-                  type="date"
-                  value={searchParams.get("toDate") ?? ""}
-                  onChange={(event) => updateFilter("toDate", event.target.value)}
-                />
-              </div>
-            </div>
-            <div className="flex items-center gap-3">
-              <button
-                type="submit"
-                className="rounded-full bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-              >
-                Search
-              </button>
-              {hasFilters && (
-                <button
-                  type="button"
-                  onClick={() => router.push("/logs", { scroll: false })}
-                  className="text-sm text-foreground underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  Clear filters
-                </button>
-              )}
-            </div>
-          </form>
+            <SelectTrigger id="log-action">
+              <SelectValue placeholder="Action" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All</SelectItem>
+              <SelectItem value="create">Create</SelectItem>
+              <SelectItem value="update">Update</SelectItem>
+              <SelectItem value="delete">Delete</SelectItem>
+              <SelectItem value="view">View</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="log-record">Record</Label>
+          <Select
+            value={searchParams.get("entityType") ?? "all"}
+            onValueChange={(value) => updateFilter("entityType", value)}
+          >
+            <SelectTrigger id="log-record">
+              <SelectValue placeholder="Record" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All</SelectItem>
+              {entityTypes.map((type) => (
+                <SelectItem key={type} value={type}>
+                  {entityLabel(type)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="log-from">From</Label>
+          <Input
+            id="log-from"
+            type="date"
+            value={searchParams.get("fromDate") ?? ""}
+            onChange={(event) => updateFilter("fromDate", event.target.value)}
+          />
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="log-to">To</Label>
+          <Input
+            id="log-to"
+            type="date"
+            value={searchParams.get("toDate") ?? ""}
+            onChange={(event) => updateFilter("toDate", event.target.value)}
+          />
+        </div>
+        <div className="flex items-center gap-3">
+          <button
+            type="submit"
+            className="rounded-full bg-primary px-3 py-2 text-sm font-medium text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          >
+            Search
+          </button>
+          {hasFilters && (
+            <button
+              type="button"
+              onClick={() => router.push("/logs", { scroll: false })}
+              className="text-sm underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              Clear
+            </button>
+          )}
+        </div>
+      </form>
 
+      <div className="grid items-start gap-10 lg:grid-cols-[minmax(18rem,24rem)_minmax(0,1fr)]">
+        <div className="flex flex-col gap-3 lg:sticky lg:top-4 lg:max-h-[calc(100svh-2rem)]">
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="text-lg font-semibold">Events</h2>
             <p className="text-sm tabular-nums text-muted-foreground">
-              {totalLogs === 0
-                ? "None"
-                : `${start + 1}–${start + logs.length} of ${totalLogs}`}
+              {totalLogs === 0 ? "None" : `${start + 1}–${start + logs.length} of ${totalLogs}`}
             </p>
           </div>
-          <p className="text-sm text-muted-foreground">
-            Up and down move through this page of events.
-          </p>
-
           {logs.length === 0 ? (
-            <p className="text-sm text-foreground">No events match.</p>
+            <p className="text-sm">
+              No events match.
+              {hasFilters ? " Clear the filters to see the full log." : ""}
+            </p>
           ) : (
             <div
               role="listbox"
-              aria-label="Events"
+              aria-label="Events. Up and down move through this page."
               aria-activedescendant={selected ? `log-${selected.id}` : undefined}
               onKeyDown={onListKeyDown}
               className="space-y-1 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:[scrollbar-color:hsl(var(--border))_transparent]"
             >
               {logs.map((log) => {
                 const isSelected = selected?.id === log.id;
-                const name = log.user?.name || log.userId;
+                const { headline } = storyOf(log);
+                const actor = whoName(log);
+                const subject = log.subject?.name;
                 return (
                   <button
                     key={log.id}
@@ -313,14 +318,16 @@ export function LogsExplorer({
                       isSelected ? "bg-accent text-accent-foreground" : "hover:bg-muted",
                     )}
                   >
-                    <span className="block truncate text-sm font-medium">{name}</span>
-                    <span className="mt-1 flex flex-wrap items-center gap-2">
-                      <ActionBadge action={log.action} />
-                      <span className={cn("text-xs", isSelected ? "text-accent-foreground" : "text-muted-foreground")}>
-                        {entityLabel(log.entityType)}
-                      </span>
-                    </span>
-                    <span className={cn("mt-1 block text-xs tabular-nums", isSelected ? "text-accent-foreground" : "text-muted-foreground")}>
+                    <span className="block text-sm font-medium leading-snug">{headline}</span>
+                    <span
+                      className={cn(
+                        "mt-1 block truncate text-xs",
+                        isSelected ? "text-accent-foreground" : "text-muted-foreground",
+                      )}
+                    >
+                      {actor}
+                      {subject && subject !== actor ? ` for ${subject}` : ""}
+                      {" · "}
                       {formatDate(log.createdAt)}
                     </span>
                   </button>
@@ -328,7 +335,6 @@ export function LogsExplorer({
               })}
             </div>
           )}
-
           {totalLogs > perPage && (
             <div className="grid grid-cols-3 items-center text-sm">
               <button
@@ -355,15 +361,15 @@ export function LogsExplorer({
         </div>
 
         <article aria-live="polite" className="min-w-0">
-          {!selected || !diff ? (
-            <p className="text-foreground">Select an event to see what changed.</p>
-          ) : (
+          {selected ? (
             <div
               key={selected.id}
               className="motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200"
             >
               <EventDetail log={selected} />
             </div>
+          ) : (
+            <p>Select an event to see what changed.</p>
           )}
         </article>
       </div>
@@ -372,109 +378,190 @@ export function LogsExplorer({
 }
 
 function EventDetail({ log }: { log: LogRow }) {
-  const diff = readValueDiff(log.previousValue, log.newValue);
+  const { read, meta, headline } = storyOf(log);
+  const actor = whoName(log);
+  const person = log.subject;
   const href = entityHref(log.entityType, log.entityId);
-  const name = log.user?.name || log.userId;
+  const showFor = person && person.name !== actor;
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <ActionBadge action={log.action} />
-          <h2 className="text-2xl font-semibold tracking-tight">
-            {entityLabel(log.entityType)}
-          </h2>
-        </div>
-        <p className="text-sm text-muted-foreground">
+    <div className="space-y-8">
+      <header className="max-w-[65ch] space-y-3">
+        <h2 className="text-2xl font-semibold leading-snug tracking-tight">{headline}</h2>
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          {entityLabel(log.entityType)}
+          {" · "}
           {log.user ? (
             <Link href={`/users/${log.user.id}`} className="text-foreground underline-offset-4 hover:underline">
-              {name}
+              {actor}
             </Link>
           ) : (
-            <span className="text-foreground">{name}</span>
+            <span className="text-foreground">{actor}</span>
           )}
-          {log.user?.email ? ` · ${log.user.email}` : null}
-          <span> · </span>
+          {showFor && person ? (
+            <>
+              {" for "}
+              <Link
+                href={`/users/${person.id}`}
+                className="text-foreground underline-offset-4 hover:underline"
+              >
+                {person.name || person.id}
+              </Link>
+            </>
+          ) : null}
+          {" · "}
           <time dateTime={log.createdAt} className="tabular-nums text-foreground">
             {formatDate(log.createdAt)}
           </time>
         </p>
-        <p className="break-all font-mono text-xs text-muted-foreground">
-          {href ? (
-            <Link
-              href={href}
-              target={log.entityType === "hackerApplication" ? "_blank" : undefined}
-              rel={log.entityType === "hackerApplication" ? "noopener noreferrer" : undefined}
-              className="text-primary underline-offset-4 hover:underline"
-            >
-              {log.entityId}
-            </Link>
-          ) : (
-            log.entityId
-          )}
-        </p>
+        <CopyList items={copyItems(log)} />
+        {meta.reason ? <p className="text-sm text-foreground">Reason: {meta.reason}</p> : null}
+        {meta.notes.length > 0 && (
+          <ul className="space-y-1 text-sm text-muted-foreground">
+            {meta.notes
+              .filter((note) => note.value !== meta.reason)
+              .map((note) => (
+                <li key={note.label}>
+                  <span className="text-foreground">{note.label}: </span>
+                  {note.value}
+                </li>
+              ))}
+          </ul>
+        )}
       </header>
 
-      <section className="space-y-3" aria-label="What changed">
-        <h3 className="text-lg font-semibold">What changed</h3>
-        {diff.unparsed ? (
-          <p className="max-w-[65ch] text-sm text-foreground">
-            This event stores text that is not JSON, so it cannot be read field by field. The stored text is below.
-          </p>
-        ) : diff.changes.length === 0 ? (
-          <p className="max-w-[65ch] text-sm text-foreground">
-            {log.previousValue == null && log.newValue == null
-              ? "No previous or new value was recorded."
-              : "No field differs between the previous value and the new value."}
-          </p>
-        ) : (
-          <div className="divide-y divide-border border-y border-border">
-            {diff.changes.map((change) => (
-              <div
-                key={change.key}
-                className="grid gap-3 py-3 sm:grid-cols-[minmax(7rem,11rem)_1fr_1fr]"
+      {read.unparsed ? (
+        <p className="max-w-[65ch] text-sm">
+          This event is stored as text, not fields. Open the stored values to read it.
+        </p>
+      ) : read.changes.length > 0 ? (
+        <ul className="divide-y divide-border border-y border-border">
+          {read.changes.map((change) => (
+            <li key={change.key} className="grid gap-1 py-3 sm:grid-cols-[minmax(8rem,12rem)_1fr] sm:gap-6">
+              <p className="text-sm font-medium">{humanizeKey(change.key)}</p>
+              <p className="text-sm text-foreground">
+                <span className="text-muted-foreground">{tableValue(change.before)}</span>
+                <span className="px-2 text-muted-foreground" aria-hidden>
+                  →
+                </span>
+                <span className="sr-only"> changed to </span>
+                {tableValue(change.after)}
+              </p>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="max-w-[65ch] text-sm">
+          {log.previousValue == null && log.newValue == null
+            ? "No previous or new value was recorded."
+            : "No field differs between the previous value and the new value."}
+        </p>
+      )}
+
+      <details className="max-w-3xl rounded-lg border bg-card">
+        <summary className="cursor-pointer px-3 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          Stored values
+        </summary>
+        <div className="space-y-4 border-t px-3 py-3">
+          {href ? (
+            <p className="text-sm">
+              <Link
+                href={href}
+                className="text-primary underline-offset-4 hover:underline"
+                target={log.entityType === "hackerApplication" ? "_blank" : undefined}
+                rel={log.entityType === "hackerApplication" ? "noopener noreferrer" : undefined}
               >
-                <div>
-                  <p className="text-sm font-medium">{change.key}</p>
-                  <p className="text-xs text-muted-foreground">{kindLabel(change.kind)}</p>
-                </div>
-                <ValueCell label="Before" value={change.before} />
-                <ValueCell label="After" value={change.after} />
-              </div>
-            ))}
-          </div>
+                Open this record
+              </Link>
+            </p>
+          ) : null}
+          <Stored label="Previous value" raw={log.previousValue} />
+          <Stored label="New value" raw={log.newValue} />
+          <Stored label="Metadata" raw={log.metadata} />
+        </div>
+      </details>
+    </div>
+  );
+}
+
+function copyItems(log: LogRow) {
+  const items: { label: string; value: string }[] = [];
+  const person = log.subject;
+  if (person?.email) items.push({ label: "Email", value: person.email });
+  if (person) items.push({ label: "User id", value: person.id });
+  else if (PERSON_ENTITY_TYPES.has(log.entityType) && !log.entityId.includes(",")) {
+    items.push({ label: "User id", value: log.entityId });
+  } else if (log.entityId) {
+    items.push({ label: "Record id", value: log.entityId });
+  }
+  items.push({ label: "Log id", value: log.id });
+  return items;
+}
+
+function CopyList({ items }: { items: { label: string; value: string }[] }) {
+  if (items.length === 0) return null;
+  return (
+    <ul className="space-y-1.5">
+      {items.map((item) => (
+        <CopyLine key={item.label} label={item.label} value={item.value} />
+      ))}
+    </ul>
+  );
+}
+
+function CopyLine({ label, value }: { label: string; value: string }) {
+  const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
+  const timer = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timer.current) window.clearTimeout(timer.current);
+    };
+  }, []);
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setStatus("copied");
+    } catch {
+      setStatus("failed");
+    }
+    if (timer.current) window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setStatus("idle"), 1600);
+  };
+
+  return (
+    <li className="flex items-start gap-3 text-sm">
+      <span className="w-16 shrink-0 pt-0.5 text-muted-foreground">{label}</span>
+      <span className="min-w-0 flex-1 break-all font-mono text-xs leading-5 text-foreground">
+        {value}
+      </span>
+      <button
+        type="button"
+        onClick={copy}
+        aria-label={status === "copied" ? `${label} copied` : `Copy ${label}`}
+        className="mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        {status === "copied" ? (
+          <Check className="size-3.5" aria-hidden />
+        ) : (
+          <Copy className="size-3.5" aria-hidden />
         )}
-      </section>
-
-      <section className="space-y-2" aria-label="Stored values">
-        <StoredBlock label="Previous value" raw={log.previousValue} />
-        <StoredBlock label="New value" raw={log.newValue} />
-        <StoredBlock label="Metadata" raw={log.metadata} />
-      </section>
-    </div>
+      </button>
+      <span className="pt-0.5 text-xs text-muted-foreground" aria-live="polite">
+        {status === "copied" ? "Copied" : status === "failed" ? "Select the text instead" : ""}
+      </span>
+    </li>
   );
 }
 
-function ValueCell({ label, value }: { label: string; value: string | null }) {
+function Stored({ label, raw }: { label: string; raw: string | null }) {
   return (
-    <div className="min-w-0">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="mt-1 whitespace-pre-wrap break-words font-mono text-sm text-foreground">
-        {value ?? "—"}
-      </p>
-    </div>
-  );
-}
-
-function StoredBlock({ label, raw }: { label: string; raw: string | null }) {
-  return (
-    <details className="rounded-lg border bg-card">
-      <summary className="cursor-pointer px-3 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-        {label}
-      </summary>
-      <pre className="max-h-80 overflow-auto whitespace-pre-wrap break-words border-t px-3 py-3 font-mono text-xs text-foreground [scrollbar-color:hsl(var(--border))_transparent]">
+    <div>
+      <p className="text-xs font-medium text-muted-foreground">{label}</p>
+      <pre className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap break-words font-mono text-xs text-foreground [scrollbar-color:hsl(var(--border))_transparent]">
         {prettyStored(raw)}
       </pre>
-    </details>
+    </div>
   );
 }
