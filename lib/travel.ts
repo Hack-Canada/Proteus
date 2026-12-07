@@ -1,4 +1,4 @@
-export const TRAVEL_CAP = 200;
+export const TRAVEL_CAP = 350;
 
 // University of Toronto, St. George campus.
 export const VENUE = { lat: 43.6629, lon: -79.3957 };
@@ -8,6 +8,9 @@ export const AMOUNT_BUCKETS = [
   { label: "$51–100", min: 51, max: 100 },
   { label: "$101–150", min: 101, max: 150 },
   { label: "$151–200", min: 151, max: 200 },
+  { label: "$201–250", min: 201, max: 250 },
+  { label: "$251–300", min: 251, max: 300 },
+  { label: "$301–350", min: 301, max: 350 },
 ] as const;
 
 export const DISTANCE_BANDS = [
@@ -68,6 +71,7 @@ function selfCheck() {
   assert(amountBucket(0) === "$0–50", "bucket 0");
   assert(amountBucket(51) === "$51–100", "bucket 51");
   assert(amountBucket(200) === "$151–200", "bucket 200");
+  assert(amountBucket(350) === "$301–350", "bucket 350");
 }
 
 selfCheck();
