@@ -5,6 +5,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { isAdmin } from "@/lib/utils";
 import { sendEmail } from "@/lib/ses";
 import { renderEmailTemplate } from "@/lib/emails/stored-templates";
+import { applyEmailTokens } from "@/lib/emails/template-tokens";
 import { hackathonYear } from "@/config/site";
 
 const sendTestEmailSchema = z.object({
@@ -43,7 +44,7 @@ const renderTemplate = async (
   customHtml?: string,
 ): Promise<string> => {
   if (template === "custom" && customHtml) {
-    return customHtml.replace(/\{name\}/g, name.split(" ")[0] || name);
+    return applyEmailTokens(customHtml, name, userId);
   }
 
   return (await renderEmailTemplate(template, name, userId)).html;
@@ -90,7 +91,7 @@ export async function POST(
           message: "Subject is required for custom emails.",
         });
       }
-      subject = customSubject;
+      subject = applyEmailTokens(customSubject, name, userId);
       htmlBody = await renderTemplate(template, name, userId, customHtml);
     } else {
       const rendered = await renderEmailTemplate(template, name, userId);

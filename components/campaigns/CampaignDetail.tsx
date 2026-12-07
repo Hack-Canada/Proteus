@@ -31,6 +31,8 @@ import {
 } from "@/components/ui/table";
 import { SendProgress } from "./SendProgress";
 import { EMAIL_TEMPLATES } from "@/lib/validations/campaign";
+import { applyEmailTokens } from "@/lib/emails/template-tokens";
+import { EmailTokenLegend } from "@/components/Emails/EmailTokenLegend";
 import {
   ArrowLeft,
   CheckCircle2,
@@ -468,8 +470,13 @@ export function CampaignDetail({ campaignId, currentUserId, onBack }: Props) {
           <DialogHeader>
             <DialogTitle>Email Preview</DialogTitle>
             <DialogDescription>
-              Subject: {campaign.subject}
+              Subject: {applyEmailTokens(campaign.subject, "Preview User", "preview-id")}
             </DialogDescription>
+            {campaign.subject.includes("{") ? (
+              <div className="pt-2">
+                <EmailTokenLegend />
+              </div>
+            ) : null}
           </DialogHeader>
           <div className="h-[500px] overflow-auto rounded-lg border">
             {previewHtml ? (

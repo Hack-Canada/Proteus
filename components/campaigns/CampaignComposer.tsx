@@ -23,6 +23,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { AudienceBuilder } from "./AudienceBuilder";
+import { EmailTokenLegend } from "@/components/Emails/EmailTokenLegend";
+import { applyEmailTokens } from "@/lib/emails/template-tokens";
 import {
   EMAIL_TEMPLATES,
   AUDIENCE_PRESETS,
@@ -71,6 +73,7 @@ export function CampaignComposer() {
   const [audienceFilter, setAudienceFilter] = useState<AudienceFilterInput>({});
   const [testEmails, setTestEmails] = useState("");
   const [previewName, setPreviewName] = useState("Alex Johnson");
+  const [previewUserId, setPreviewUserId] = useState("preview-id");
 
   const [recipientPreview, setRecipientPreview] =
     useState<RecipientCount | null>(null);
@@ -143,8 +146,8 @@ export function CampaignComposer() {
     try {
       const params = new URLSearchParams({
         template: selectedTemplate,
-        name: previewName.split(" ")[0] || "Alex",
-        userId: "preview-id",
+        name: previewName || "Alex Johnson",
+        userId: previewUserId || "preview-id",
       });
 
       if (selectedTemplate === "custom" && customContent) {
@@ -172,7 +175,7 @@ export function CampaignComposer() {
       loadEmailPreview();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentStep, selectedTemplate, previewName, customContent]);
+  }, [currentStep, selectedTemplate, previewName, previewUserId, customContent]);
 
   const handleSendTest = async () => {
     if (!testEmails.trim()) {
@@ -196,7 +199,7 @@ export function CampaignComposer() {
           template: selectedTemplate!,
           recipientEmail: email,
           name: previewName,
-          userId: "test-preview-id",
+          userId: previewUserId || "preview-id",
         };
 
         if (selectedTemplate === "custom") {
@@ -411,6 +414,12 @@ export function CampaignComposer() {
                   onChange={(e) => setSubject(e.target.value)}
                   placeholder="Enter email subject..."
                 />
+                <EmailTokenLegend />
+                {applyEmailTokens(subject, previewName, previewUserId) !== subject ? (
+                  <p className="text-xs text-muted-foreground">
+                    Sends as {applyEmailTokens(subject, previewName, previewUserId)}
+                  </p>
+                ) : null}
               </div>
 
               {selectedTemplate === "custom" && (
@@ -426,8 +435,7 @@ export function CampaignComposer() {
                     className="min-h-[300px] font-mono text-sm"
                   />
                   <p className="text-xs text-muted-foreground">
-                    You can use HTML for formatting. Use {"{name}"} to insert the
-                    recipient&apos;s first name.
+                    You can use HTML for formatting. The tokens above are replaced here too.
                   </p>
                 </div>
               )}
@@ -459,14 +467,31 @@ export function CampaignComposer() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="mb-4 space-y-2">
-                  <Label>Preview Name</Label>
-                  <Input
-                    value={previewName}
-                    onChange={(e) => setPreviewName(e.target.value)}
-                    placeholder="Recipient name for preview"
-                  />
+                <div className="mb-4 grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="campaign-preview-name">Preview name</Label>
+                    <Input
+                      id="campaign-preview-name"
+                      value={previewName}
+                      onChange={(e) => setPreviewName(e.target.value)}
+                      placeholder="Recipient name for preview"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="campaign-preview-user">Preview user id</Label>
+                    <Input
+                      id="campaign-preview-user"
+                      value={previewUserId}
+                      onChange={(e) => setPreviewUserId(e.target.value)}
+                      placeholder="user-id"
+                    />
+                  </div>
                 </div>
+                <EmailTokenLegend />
+                <p className="mb-4 text-sm">
+                  <span className="font-medium">Subject: </span>
+                  {applyEmailTokens(subject, previewName, previewUserId)}
+                </p>
 
                 {isLoadingPreview ? (
                   <div className="flex h-[400px] items-center justify-center">
@@ -563,6 +588,7 @@ export function CampaignComposer() {
                     Subject
                   </p>
                   <p className="font-medium">{subject}</p>
+                  {subject.includes("{") ? <EmailTokenLegend /> : null}
                 </div>
 
                 <div className="space-y-1">

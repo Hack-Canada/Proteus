@@ -1,5 +1,6 @@
 import { getCurrentUser } from "@/auth";
 import { renderEmailTemplate } from "@/lib/emails/stored-templates";
+import { applyEmailTokens } from "@/lib/emails/template-tokens";
 import { isAdmin } from "@/lib/utils";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -55,7 +56,7 @@ export async function GET(
         { status: 400 },
       );
     }
-    html = customHtml.replace(/\{name\}/g, name.split(" ")[0] || name);
+    html = applyEmailTokens(customHtml, name, userId);
   } else {
     html = (await renderEmailTemplate(template, name, userId)).html;
   }

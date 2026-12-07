@@ -21,6 +21,7 @@ import {
 import { toast } from "sonner";
 import { Check, Eye, Loader2, Mail, Pencil, Send, Settings, X } from "lucide-react";
 import { applyEmailTokens } from "@/lib/emails/template-tokens";
+import { EmailTokenLegend } from "@/components/Emails/EmailTokenLegend";
 import { EMAIL_TEMPLATES } from "@/lib/validations/campaign";
 
 const TEMPLATES = EMAIL_TEMPLATES.filter((template) => template.id !== "custom");
@@ -200,9 +201,18 @@ const EmailTemplateList = ({ adminUserId }: EmailTemplateListProps) => {
   const reviewRow = reviewId ? rowFor(reviewId) : undefined;
   const reviewPending = reviewRow?.pending;
   const filledDraft = applyEmailTokens(draftHtml, previewName, previewUserId);
+  const filledDraftSubject = applyEmailTokens(draftSubject, previewName, previewUserId);
   const filledReview = reviewPending
     ? applyEmailTokens(reviewPending.html, previewName, previewUserId)
     : "";
+  const filledReviewSubject = reviewPending
+    ? applyEmailTokens(reviewPending.subject, previewName, previewUserId)
+    : "";
+  const filledPreviewSubject = applyEmailTokens(
+    previewSubject || currentPreview?.subject || "",
+    previewName,
+    previewUserId,
+  );
 
   return (
     <div className="space-y-6">
@@ -213,11 +223,12 @@ const EmailTemplateList = ({ adminUserId }: EmailTemplateListProps) => {
             Preview Settings
           </CardTitle>
           <CardDescription>
-            Name and user ID fill {"{name}"}, {"{firstName}"}, and {"{userId}"} in
-            previews. The user ID is used for QR codes.
+            These values fill the tokens below. The user ID is also used for QR codes.
           </CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <CardContent className="space-y-4">
+          <EmailTokenLegend />
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <div className="space-y-2">
             <Label htmlFor="preview-name">Recipient Name</Label>
             <Input
@@ -247,6 +258,7 @@ const EmailTemplateList = ({ adminUserId }: EmailTemplateListProps) => {
               value={testEmail}
               onChange={(e) => setTestEmail(e.target.value)}
             />
+          </div>
           </div>
         </CardContent>
       </Card>
@@ -355,8 +367,7 @@ const EmailTemplateList = ({ adminUserId }: EmailTemplateListProps) => {
           <DialogHeader>
             <DialogTitle>{currentPreview?.name || "Email Preview"}</DialogTitle>
             <p className="text-sm text-muted-foreground">
-              <span className="font-medium">Subject:</span>{" "}
-              {previewSubject || currentPreview?.subject}
+              <span className="font-medium">Subject:</span> {filledPreviewSubject}
             </p>
           </DialogHeader>
           <div className="relative flex-1 overflow-hidden rounded-md border bg-white">
@@ -386,9 +397,9 @@ const EmailTemplateList = ({ adminUserId }: EmailTemplateListProps) => {
           <DialogHeader>
             <DialogTitle>Edit {editingMeta?.name}</DialogTitle>
             <p className="text-sm text-muted-foreground">
-              {"{name}"}, {"{firstName}"}, and {"{userId}"} are filled in when the
-              email sends. Saving asks a second admin to approve.
+              Saving asks a second admin to approve.
             </p>
+            <EmailTokenLegend />
           </DialogHeader>
           {draftLoading ? (
             <div className="flex flex-1 items-center justify-center">
@@ -403,6 +414,9 @@ const EmailTemplateList = ({ adminUserId }: EmailTemplateListProps) => {
                   value={draftSubject}
                   onChange={(event) => setDraftSubject(event.target.value)}
                 />
+                {filledDraftSubject !== draftSubject ? (
+                  <p className="text-xs text-muted-foreground">Sends as {filledDraftSubject}</p>
+                ) : null}
               </div>
               <Textarea
                 value={draftHtml}
@@ -439,7 +453,11 @@ const EmailTemplateList = ({ adminUserId }: EmailTemplateListProps) => {
             <DialogTitle>Review {reviewId ? metaFor(reviewId)?.name : "template"}</DialogTitle>
             <p className="text-sm text-muted-foreground">
               <span className="font-medium">Subject:</span> {reviewPending?.subject}
+              {filledReviewSubject && filledReviewSubject !== reviewPending?.subject
+                ? ` · sends as ${filledReviewSubject}`
+                : ""}
             </p>
+            <EmailTokenLegend />
             <p className="text-sm text-muted-foreground">
               Submitted by {reviewPending?.proposedByName}. You cannot approve your own change.
             </p>
