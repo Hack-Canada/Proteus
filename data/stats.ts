@@ -1,4 +1,4 @@
-import { and, count, eq, gte, isNotNull, isNull, or, sql } from "drizzle-orm";
+import { and, count, eq, gte, isNotNull, isNull, or, sql, type AnyColumn } from "drizzle-orm";
 
 import { MAX_TEAM_SIZE, REVIEWS_PER_APP } from "@/lib/constants";
 import { emailVerifiedWhere } from "@/lib/email-verified";
@@ -17,6 +17,11 @@ const submitted = eq(hackerApplications.submissionStatus, "submitted");
 
 function num(value: unknown) {
   return Number(value ?? 0);
+}
+
+// Naive timestamps hold a UTC clock (drizzle toISOString, Neon session UTC).
+function torontoDay(column: AnyColumn) {
+  return sql`DATE((${column} AT TIME ZONE 'UTC') AT TIME ZONE 'America/Toronto')`;
 }
 
 export async function getFunnel() {
@@ -102,18 +107,16 @@ export async function getFunnel() {
 
 export async function getApplicationsOverTime() {
   // ponytail: no submittedAt column. updatedAt is the closest signal and drifts if the row is edited later.
+  const day = () => torontoDay(hackerApplications.updatedAt);
   const rows = await db
     .select({
-      date: sql<string>`TO_CHAR(DATE(${hackerApplications.updatedAt}), 'Mon DD')`,
+      date: sql<string>`TO_CHAR(${day()}, 'Mon DD')`,
       count: count(),
     })
     .from(hackerApplications)
     .where(submitted)
-    .groupBy(
-      sql`DATE(${hackerApplications.updatedAt})`,
-      sql`TO_CHAR(DATE(${hackerApplications.updatedAt}), 'Mon DD')`,
-    )
-    .orderBy(sql`DATE(${hackerApplications.updatedAt})`);
+    .groupBy(day(), sql`TO_CHAR(${day()}, 'Mon DD')`)
+    .orderBy(day());
 
   return rows.map((row) => ({ date: row.date, count: num(row.count) }));
 }
@@ -200,17 +203,15 @@ export async function getTopCountries(limit = 8) {
 export async function getReviewTrend() {
   const since = new Date();
   since.setDate(since.getDate() - 14);
+  const day = () => torontoDay(applicationReviews.createdAt);
   const rows = await db
     .select({
-      date: sql<string>`TO_CHAR(${applicationReviews.createdAt}, 'MM/DD')`,
+      date: sql<string>`TO_CHAR(${day()}, 'MM/DD')`,
       count: count(),
     })
     .from(applicationReviews)
     .where(gte(applicationReviews.createdAt, since))
-    .groupBy(
-      sql`TO_CHAR(${applicationReviews.createdAt}, 'MM/DD')`,
-      sql`DATE(${applicationReviews.createdAt})`,
-    )
-    .orderBy(sql`DATE(${applicationReviews.createdAt})`);
+    .groupBy(day(), sql`TO_CHAR(${day()}, 'MM/DD')`)
+    .orderBy(day());
   return rows.map((row) => ({ date: row.date, count: num(row.count) }));
 }

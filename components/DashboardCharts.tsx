@@ -83,6 +83,7 @@ const DashboardCharts = ({
         <Card className="md:col-span-2">
           <CardHeader>
             <CardTitle className="text-base">Applications over time</CardTitle>
+            <p className="text-xs text-muted-foreground">Days are Toronto time.</p>
           </CardHeader>
           <CardContent>
             <ChartContainer config={applicationChartConfig} className="h-[260px] w-full">
@@ -149,6 +150,7 @@ const DashboardCharts = ({
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Reviews (Last 14 Days)</CardTitle>
+            <p className="text-xs text-muted-foreground">Days are Toronto time.</p>
           </CardHeader>
           <CardContent>
             <ChartContainer config={reviewChartConfig} className="h-[300px]">
