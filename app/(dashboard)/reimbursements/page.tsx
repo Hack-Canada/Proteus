@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { getCurrentUser } from "@/auth";
 import Container from "@/components/Container";
 import PageBanner from "@/components/PageBanner";
+import AcceptTravelApproved from "@/components/reimbursements/AcceptTravelApproved";
 import TravelCharts from "@/components/reimbursements/TravelCharts";
 import TravelRequests from "@/components/reimbursements/TravelRequests";
 import { Button } from "@/components/ui/button";
@@ -80,12 +81,7 @@ export default async function ReimbursementsPage() {
         />
       </div>
 
-      {notAccepted > 0 && (
-        <p className="rounded-2xl border border-primary/30 bg-primary/5 px-4 py-3 text-sm">
-          {notAccepted} approved for travel {notAccepted === 1 ? "does" : "do"} not have an
-          accepted application yet. That is expected if reimbursement review happens first.
-        </p>
-      )}
+      <AcceptTravelApproved count={notAccepted} />
 
       <TravelCharts regions={regions} buckets={buckets} />
 

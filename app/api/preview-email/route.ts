@@ -11,6 +11,8 @@ const VALID_TEMPLATES = [
   "onboarding",
   "hackathon-prep",
   "rsvp-reminder",
+  "rsvp-confirm",
+  "rsvp-cancel",
   "custom",
 ] as const;
 

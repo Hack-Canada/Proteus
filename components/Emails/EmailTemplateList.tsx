@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useState, useTransition, type ReactNode } from "react";
 import {
   Card,
   CardContent,
@@ -60,6 +60,9 @@ const EmailTemplateList = ({ adminUserId }: EmailTemplateListProps) => {
   const [draftHtml, setDraftHtml] = useState("");
   const [draftLoading, setDraftLoading] = useState(false);
   const [reviewId, setReviewId] = useState<string | null>(null);
+  const [reviewView, setReviewView] = useState<"preview" | "html" | "code">("preview");
+  const [reviewBefore, setReviewBefore] = useState<{ subject: string; html: string } | null>(null);
+  const [reviewBeforeLoading, setReviewBeforeLoading] = useState(false);
   const [isPending, startTransition] = useTransition();
 
   const loadRows = useCallback(async () => {
@@ -71,6 +74,36 @@ const EmailTemplateList = ({ adminUserId }: EmailTemplateListProps) => {
   useEffect(() => {
     loadRows().catch(() => toast.error("Failed to load template status"));
   }, [loadRows]);
+
+  useEffect(() => {
+    if (!reviewId) {
+      setReviewBefore(null);
+      setReviewView("preview");
+      return;
+    }
+    let cancelled = false;
+    setReviewBeforeLoading(true);
+    fetch(`/api/email-templates/${reviewId}`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (cancelled) return;
+        if (!data.success) {
+          setReviewBefore(null);
+          toast.error(data.message || "Could not load the current template");
+          return;
+        }
+        setReviewBefore({ subject: data.data.subject, html: data.data.html });
+      })
+      .catch(() => {
+        if (!cancelled) toast.error("Could not load the current template");
+      })
+      .finally(() => {
+        if (!cancelled) setReviewBeforeLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [reviewId]);
 
   const rowFor = (id: string) => rows.find((row) => row.id === id);
   const metaFor = (id: string) => TEMPLATES.find((template) => template.id === id);
@@ -207,6 +240,9 @@ const EmailTemplateList = ({ adminUserId }: EmailTemplateListProps) => {
     : "";
   const filledReviewSubject = reviewPending
     ? applyEmailTokens(reviewPending.subject, previewName, previewUserId)
+    : "";
+  const filledBefore = reviewBefore
+    ? applyEmailTokens(reviewBefore.html, previewName, previewUserId)
     : "";
   const filledPreviewSubject = applyEmailTokens(
     previewSubject || currentPreview?.subject || "",
@@ -448,7 +484,7 @@ const EmailTemplateList = ({ adminUserId }: EmailTemplateListProps) => {
           if (!open) setReviewId(null);
         }}
       >
-        <DialogContent className="flex h-[90vh] max-w-5xl flex-col">
+        <DialogContent className="flex h-[90vh] max-w-7xl flex-col">
           <DialogHeader>
             <DialogTitle>Review {reviewId ? metaFor(reviewId)?.name : "template"}</DialogTitle>
             <p className="text-sm text-muted-foreground">
@@ -462,20 +498,70 @@ const EmailTemplateList = ({ adminUserId }: EmailTemplateListProps) => {
               Submitted by {reviewPending?.proposedByName}. You cannot approve your own change.
             </p>
           </DialogHeader>
-          <details className="text-sm">
-            <summary className="cursor-pointer text-muted-foreground">HTML source</summary>
-            <pre className="mt-2 max-h-40 overflow-auto rounded-md border p-3 text-xs">
-              {reviewPending?.html}
-            </pre>
-          </details>
-          <div className="relative min-h-0 flex-1 overflow-hidden rounded-md border bg-white">
-            <iframe
-              srcDoc={filledReview}
-              title="Pending template preview"
-              className="h-full w-full"
-              sandbox=""
-            />
+          <div className="flex gap-2" role="group" aria-label="How to review this change">
+            {(
+              [
+                ["preview", "Preview"],
+                ["html", "HTML"],
+                ["code", "Code"],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={reviewView === id}
+                onClick={() => setReviewView(id)}
+                className={`rounded-full px-3 py-1 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                  reviewView === id ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
           </div>
+          {reviewView === "preview" ? (
+            <div className="relative min-h-0 flex-1 overflow-hidden rounded-md border bg-white">
+              <iframe
+                srcDoc={filledReview}
+                title="Pending template preview"
+                className="h-full w-full"
+                sandbox=""
+              />
+            </div>
+          ) : reviewBeforeLoading ? (
+            <div className="flex flex-1 items-center justify-center">
+              <Loader2 className="size-8 animate-spin text-muted-foreground" />
+            </div>
+          ) : !reviewBefore || !reviewPending ? (
+            <p className="text-sm">The current template could not be loaded.</p>
+          ) : (
+            <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-2">
+              <ReviewPane title="Sends today" subject={reviewBefore.subject}>
+                {reviewView === "html" ? (
+                  <iframe
+                    srcDoc={filledBefore}
+                    title="Current template"
+                    className="h-full w-full bg-white"
+                    sandbox=""
+                  />
+                ) : (
+                  <SourceBlock html={reviewBefore.html} />
+                )}
+              </ReviewPane>
+              <ReviewPane title="Proposed" subject={reviewPending.subject}>
+                {reviewView === "html" ? (
+                  <iframe
+                    srcDoc={filledReview}
+                    title="Proposed template"
+                    className="h-full w-full bg-white"
+                    sandbox=""
+                  />
+                ) : (
+                  <SourceBlock html={reviewPending.html} />
+                )}
+              </ReviewPane>
+            </div>
+          )}
           <div className="flex gap-2">
             <Button disabled={isPending || !reviewId} onClick={() => reviewId && review(reviewId, "approve")}>
               <Check className="mr-2 size-4" />
@@ -497,3 +583,31 @@ const EmailTemplateList = ({ adminUserId }: EmailTemplateListProps) => {
 };
 
 export default EmailTemplateList;
+
+function ReviewPane({
+  title,
+  subject,
+  children,
+}: {
+  title: string;
+  subject: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex h-full min-h-[20rem] min-w-0 flex-col gap-2">
+      <div>
+        <p className="text-sm font-medium">{title}</p>
+        <p className="truncate text-xs text-muted-foreground">Subject: {subject}</p>
+      </div>
+      <div className="min-h-0 flex-1 overflow-hidden rounded-md border">{children}</div>
+    </div>
+  );
+}
+
+function SourceBlock({ html }: { html: string }) {
+  return (
+    <pre className="h-full overflow-auto whitespace-pre-wrap break-words bg-card p-3 font-mono text-xs text-foreground">
+      {html}
+    </pre>
+  );
+}

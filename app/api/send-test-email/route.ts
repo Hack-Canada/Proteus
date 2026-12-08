@@ -16,6 +16,8 @@ const sendTestEmailSchema = z.object({
     "onboarding",
     "hackathon-prep",
     "rsvp-reminder",
+    "rsvp-confirm",
+    "rsvp-cancel",
     "custom",
   ]),
   recipientEmail: z.string().email(),
@@ -35,6 +37,8 @@ const PROD_SUBJECTS: Record<string, string> = {
   "hackathon-prep": "🚀 Hack Canada Event Details and Check-in Information",
   "rsvp-reminder":
     "🚨 Urgent: Final RSVP Reminder - Please Respond by Tonight for Hack Canada",
+  "rsvp-confirm": "You're confirmed for Hack Canada",
+  "rsvp-cancel": "Your Hack Canada RSVP is cancelled",
 };
 
 const renderTemplate = async (

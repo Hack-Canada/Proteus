@@ -60,6 +60,8 @@ export const VALID_TEMPLATES = [
   "onboarding",
   "hackathon-prep",
   "rsvp-reminder",
+  "rsvp-confirm",
+  "rsvp-cancel",
   "custom",
 ] as const;
 
@@ -110,6 +112,20 @@ export const EMAIL_TEMPLATES = [
     description: "Urgent reminder for accepted users to RSVP",
     subject:
       "🚨 Urgent: Final RSVP Reminder - Please Respond by Tonight for Hack Canada",
+    needsUserId: false,
+  },
+  {
+    id: "rsvp-confirm" as const,
+    name: "RSVP Confirmation Email",
+    description: "Sent when an accepted hacker confirms their RSVP",
+    subject: "You're confirmed for Hack Canada",
+    needsUserId: false,
+  },
+  {
+    id: "rsvp-cancel" as const,
+    name: "RSVP Cancel Email",
+    description: "Sent when a hacker cancels their RSVP",
+    subject: "Your Hack Canada RSVP is cancelled",
     needsUserId: false,
   },
   {
