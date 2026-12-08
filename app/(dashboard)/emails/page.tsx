@@ -9,7 +9,12 @@ import { isAdmin } from "@/lib/utils";
 import { redirect } from "next/navigation";
 import { EmailDashboard } from "@/components/campaigns/EmailDashboard";
 
-export default async function EmailsPage() {
+export default async function EmailsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ preset?: string }>;
+}) {
+  const { preset } = await searchParams;
   const user = await getCurrentUser();
 
   if (!user?.id || !isAdmin(user.role)) {
@@ -22,7 +27,7 @@ export default async function EmailsPage() {
         heading="Email Campaign Dashboard"
         subheading="Create and manage email campaigns with dual-admin approval. Preview templates, send test emails, and track delivery progress."
       />
-      <EmailDashboard currentUserId={user.id} />
+      <EmailDashboard currentUserId={user.id} initialPreset={preset} />
     </Container>
   );
 }

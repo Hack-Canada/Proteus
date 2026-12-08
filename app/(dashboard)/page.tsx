@@ -27,6 +27,8 @@ import Link from "next/link";
 // ponytail: Next reads this export statically, so it has to be a literal. Keep it equal to DASHBOARD_REVALIDATE_SECONDS.
 export const revalidate = 60;
 
+const ACCEPTED_UNEMAILED_FLAG = 5;
+
 const Home = async () => {
   const user = await getCurrentUser();
 
@@ -47,6 +49,8 @@ const Home = async () => {
       getEventConfig(),
     ]);
   const travelHref = isAdmin(user.role) ? "/reimbursements" : undefined;
+  const showUnemailedFlag =
+    isAdmin(user.role) && funnel.acceptedUnemailed >= ACCEPTED_UNEMAILED_FLAG;
 
   const statusData = [
     { status: "pending", count: funnel.pending },
@@ -111,6 +115,15 @@ const Home = async () => {
         <section>
           <p className="mb-3 font-display text-2xl text-foreground">Needs attention</p>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+            {showUnemailedFlag && (
+              <AttentionCard
+                href="/emails?preset=accepted-not-emailed"
+                label="Accepted, email not sent"
+                value={funnel.acceptedUnemailed}
+                detail="Open a campaign for accepted hackers who never got the decision email"
+                flag
+              />
+            )}
             <AttentionCard
               href="/review-applications"
               label="Under 5 reviews"
@@ -260,14 +273,27 @@ function AttentionCard({
   label,
   value,
   detail,
+  flag,
 }: {
   href?: string;
   label: string;
   value: string | number;
   detail: string;
+  flag?: boolean;
 }) {
   const body = (
-    <div className="h-full rounded-3xl border p-5 transition-colors hover:bg-accent/40 dark:border-white/[0.06]">
+    <div
+      className={`h-full rounded-3xl border p-5 transition-colors dark:border-white/[0.06] ${
+        flag
+          ? "border-amber-500/80 bg-amber-500/10 hover:bg-amber-500/15"
+          : "hover:bg-accent/40"
+      }`}
+    >
+      {flag && (
+        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300">
+          Flag
+        </p>
+      )}
       <p className="text-sm text-muted-foreground">{label}</p>
       <p className="mt-1 font-display text-4xl">{value}</p>
       <p className="mt-2 text-xs text-muted-foreground">{detail}</p>

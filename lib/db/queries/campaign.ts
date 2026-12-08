@@ -42,6 +42,7 @@ export type AudienceFilter = {
   roles?: string[];
   searchQuery?: string;
   emailVerified?: "yes" | "no" | "any";
+  decisionEmailSent?: "yes" | "no" | "any";
 };
 
 export async function getAllCampaigns() {
@@ -253,6 +254,15 @@ export async function queryUsersWithFilter(filter: AudienceFilter) {
 
   const verified = emailVerifiedWhere(filter.emailVerified);
   if (verified) conditions.push(verified);
+
+  // null and false both mean the accept/reject email for this status never went out
+  if (filter.decisionEmailSent === "yes") {
+    conditions.push(eq(users.decisionEmailSent, true));
+  } else if (filter.decisionEmailSent === "no") {
+    conditions.push(
+      or(eq(users.decisionEmailSent, false), isNull(users.decisionEmailSent))!,
+    );
+  }
 
   if (filter.searchQuery) {
     conditions.push(

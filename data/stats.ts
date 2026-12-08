@@ -1,4 +1,4 @@
-import { and, count, eq, gte, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, count, eq, gte, isNotNull, isNull, or, sql } from "drizzle-orm";
 
 import { MAX_TEAM_SIZE, REVIEWS_PER_APP } from "@/lib/constants";
 import { emailVerifiedWhere } from "@/lib/email-verified";
@@ -63,6 +63,15 @@ export async function getFunnel() {
     .from(users)
     .leftJoin(rsvp, eq(rsvp.userId, users.id))
     .where(and(eq(users.applicationStatus, "accepted"), sql`${rsvp.userId} IS NULL`));
+  const [acceptedUnemailed] = await db
+    .select({ count: count() })
+    .from(users)
+    .where(
+      and(
+        eq(users.applicationStatus, "accepted"),
+        or(eq(users.decisionEmailSent, false), isNull(users.decisionEmailSent)),
+      ),
+    );
 
   const submittedCount = num(apps?.submitted);
   const accepted = num(decisions?.accepted);
@@ -83,6 +92,7 @@ export async function getFunnel() {
     rsvp: rsvpCount,
     checkedIn: num(checkedIn?.count),
     awaitingRsvp: num(awaitingRsvp?.count),
+    acceptedUnemailed: num(acceptedUnemailed?.count),
     acceptanceRate: submittedCount > 0 ? (accepted / submittedCount) * 100 : 0,
     rsvpRate: accepted > 0 ? (rsvpCount / accepted) * 100 : 0,
     checkInRate: rsvpCount > 0 ? (num(checkedIn?.count) / rsvpCount) * 100 : 0,

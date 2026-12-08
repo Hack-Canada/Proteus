@@ -12,10 +12,13 @@ type Tab = "campaigns" | "new" | "templates";
 
 type Props = {
   currentUserId: string;
+  initialPreset?: string;
 };
 
-export function EmailDashboard({ currentUserId }: Props) {
-  const [activeTab, setActiveTab] = useState<Tab>("campaigns");
+export function EmailDashboard({ currentUserId, initialPreset }: Props) {
+  const [activeTab, setActiveTab] = useState<Tab>(
+    initialPreset ? "new" : "campaigns",
+  );
   const [selectedCampaignId, setSelectedCampaignId] = useState<string | null>(
     null,
   );
@@ -74,7 +77,9 @@ export function EmailDashboard({ currentUserId }: Props) {
         />
       )}
 
-      {activeTab === "new" && <CampaignComposer />}
+      {activeTab === "new" && (
+        <CampaignComposer initialPreset={initialPreset} />
+      )}
 
       {activeTab === "templates" && (
         <EmailTemplateList adminUserId={currentUserId} />
