@@ -110,7 +110,9 @@ export function AudienceBuilder({ value, onChange, disabled }: Props) {
       value.emailVerified === "yes" ||
       value.emailVerified === "no" ||
       value.decisionEmailSent === "yes" ||
-      value.decisionEmailSent === "no";
+      value.decisionEmailSent === "no" ||
+      value.travelApproved === "yes" ||
+      value.travelApproved === "no";
 
     if (hasAnyFilter) {
       const timer = setTimeout(() => {
@@ -200,7 +202,9 @@ export function AudienceBuilder({ value, onChange, disabled }: Props) {
               value.emailVerified === "yes" ||
               value.emailVerified === "no" ||
               value.decisionEmailSent === "yes" ||
-              value.decisionEmailSent === "no") && (
+              value.decisionEmailSent === "no" ||
+              value.travelApproved === "yes" ||
+              value.travelApproved === "no") && (
               <Button
                 variant="ghost"
                 size="sm"
@@ -224,29 +228,56 @@ export function AudienceBuilder({ value, onChange, disabled }: Props) {
           />
         </div>
 
-        <div className="space-y-3">
-          <Label className="text-sm font-medium">Email verified</Label>
-          <Select
-            value={value.emailVerified || "any"}
-            onValueChange={(v) => {
-              setSelectedPreset(null);
-              onChange({
-                ...value,
-                emailVerified: v === "any" ? undefined : (v as "yes" | "no"),
-                preset: undefined,
-              });
-            }}
-            disabled={disabled}
-          >
-            <SelectTrigger>
-              <SelectValue placeholder="Any" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="any">Any</SelectItem>
-              <SelectItem value="yes">Verified</SelectItem>
-              <SelectItem value="no">Not verified</SelectItem>
-            </SelectContent>
-          </Select>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="space-y-3">
+            <Label className="text-sm font-medium">Email verified</Label>
+            <Select
+              value={value.emailVerified || "any"}
+              onValueChange={(v) => {
+                setSelectedPreset(null);
+                onChange({
+                  ...value,
+                  emailVerified: v === "any" ? undefined : (v as "yes" | "no"),
+                  preset: undefined,
+                });
+              }}
+              disabled={disabled}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Any" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="any">Any</SelectItem>
+                <SelectItem value="yes">Verified</SelectItem>
+                <SelectItem value="no">Not verified</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-3">
+            <Label className="text-sm font-medium">Travel reimbursement</Label>
+            <Select
+              value={value.travelApproved || "any"}
+              onValueChange={(v) => {
+                setSelectedPreset(null);
+                onChange({
+                  ...value,
+                  travelApproved: v === "any" ? undefined : (v as "yes" | "no"),
+                  preset: undefined,
+                });
+              }}
+              disabled={disabled}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Any" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="any">Any</SelectItem>
+                <SelectItem value="yes">Approved</SelectItem>
+                <SelectItem value="no">Not approved</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
 
         <Collapsible open={showAdvanced} onOpenChange={setShowAdvanced}>

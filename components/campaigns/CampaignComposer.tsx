@@ -133,7 +133,9 @@ export function CampaignComposer({ initialPreset }: Props) {
       audienceFilter.emailVerified === "yes" ||
       audienceFilter.emailVerified === "no" ||
       audienceFilter.decisionEmailSent === "yes" ||
-      audienceFilter.decisionEmailSent === "no";
+      audienceFilter.decisionEmailSent === "no" ||
+      audienceFilter.travelApproved === "yes" ||
+      audienceFilter.travelApproved === "no";
 
     if (hasAnyFilter) {
       fetch("/api/campaigns/recipients-preview", {

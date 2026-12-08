@@ -9,6 +9,7 @@ import {
   ilike,
   inArray,
   count,
+  ne,
 } from "drizzle-orm";
 import { db } from "..";
 import {
@@ -43,6 +44,7 @@ export type AudienceFilter = {
   searchQuery?: string;
   emailVerified?: "yes" | "no" | "any";
   decisionEmailSent?: "yes" | "no" | "any";
+  travelApproved?: "yes" | "no" | "any";
 };
 
 export async function getAllCampaigns() {
@@ -269,6 +271,17 @@ export async function queryUsersWithFilter(filter: AudienceFilter) {
       or(
         ilike(users.name, `%${filter.searchQuery}%`),
         ilike(users.email, `%${filter.searchQuery}%`),
+      )!,
+    );
+  }
+
+  if (filter.travelApproved === "yes") {
+    conditions.push(eq(hackerApplications.travelDecision, "approved"));
+  } else if (filter.travelApproved === "no") {
+    conditions.push(
+      or(
+        isNull(hackerApplications.travelDecision),
+        ne(hackerApplications.travelDecision, "approved"),
       )!,
     );
   }

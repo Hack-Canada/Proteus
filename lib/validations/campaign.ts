@@ -11,6 +11,7 @@ export const audienceFilterSchema = z.object({
   searchQuery: z.string().optional(),
   emailVerified: z.enum(["yes", "no", "any"]).optional(),
   decisionEmailSent: z.enum(["yes", "no", "any"]).optional(),
+  travelApproved: z.enum(["yes", "no", "any"]).optional(),
 });
 
 export type AudienceFilterInput = z.infer<typeof audienceFilterSchema>;
