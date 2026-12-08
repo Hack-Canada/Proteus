@@ -10,6 +10,7 @@ export const audienceFilterSchema = z.object({
   roles: z.array(z.string()).optional(),
   searchQuery: z.string().optional(),
   emailVerified: z.enum(["yes", "no", "any"]).optional(),
+  decisionEmailSent: z.enum(["yes", "no", "any"]).optional(),
 });
 
 export type AudienceFilterInput = z.infer<typeof audienceFilterSchema>;
@@ -139,6 +140,14 @@ export const EMAIL_TEMPLATES = [
 
 export const AUDIENCE_PRESETS = [
   {
+    id: "accepted-not-emailed",
+    name: "Accepted, no email",
+    filter: {
+      applicationStatus: ["accepted"],
+      decisionEmailSent: "no" as const,
+    },
+  },
+  {
     id: "accepted-not-rsvpd",
     name: "Accepted & Not RSVP'd",
     filter: {
@@ -183,3 +192,21 @@ export const AUDIENCE_PRESETS = [
     },
   },
 ] as const;
+
+export function filterFromPreset(presetId: string): AudienceFilterInput | null {
+  const preset = AUDIENCE_PRESETS.find((item) => item.id === presetId);
+  if (!preset) return null;
+  const filter = preset.filter as {
+    applicationStatus?: readonly string[];
+    hasRsvp?: "yes" | "no";
+    decisionEmailSent?: "yes" | "no";
+  };
+  return {
+    preset: presetId,
+    applicationStatus: filter.applicationStatus
+      ? [...filter.applicationStatus]
+      : undefined,
+    hasRsvp: filter.hasRsvp,
+    decisionEmailSent: filter.decisionEmailSent,
+  };
+}

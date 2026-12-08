@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/collapsible";
 import {
   AUDIENCE_PRESETS,
+  filterFromPreset,
   type AudienceFilterInput,
 } from "@/lib/validations/campaign";
 import { levelsOfStudy as LEVELS_OF_STUDY } from "@/config/apply";
@@ -74,7 +75,9 @@ export function AudienceBuilder({ value, onChange, disabled }: Props) {
   const [isLoading, setIsLoading] = useState(false);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
-  const [selectedPreset, setSelectedPreset] = useState<string | null>(null);
+  const [selectedPreset, setSelectedPreset] = useState<string | null>(
+    value.preset ?? null,
+  );
 
   const fetchPreview = useCallback(async (filter: AudienceFilterInput) => {
     setIsLoading(true);
@@ -105,7 +108,9 @@ export function AudienceBuilder({ value, onChange, disabled }: Props) {
       (value.roles && value.roles.length > 0) ||
       value.searchQuery ||
       value.emailVerified === "yes" ||
-      value.emailVerified === "no";
+      value.emailVerified === "no" ||
+      value.decisionEmailSent === "yes" ||
+      value.decisionEmailSent === "no";
 
     if (hasAnyFilter) {
       const timer = setTimeout(() => {
@@ -118,23 +123,14 @@ export function AudienceBuilder({ value, onChange, disabled }: Props) {
   }, [value, fetchPreview]);
 
   const handlePresetClick = (presetId: string) => {
-    const preset = AUDIENCE_PRESETS.find((p) => p.id === presetId);
-    if (preset) {
-      setSelectedPreset(presetId);
-      const filter = preset.filter as {
-        applicationStatus?: readonly string[];
-        hasRsvp?: "yes" | "no";
-      };
-      onChange({
-        preset: presetId,
-        applicationStatus: filter.applicationStatus
-          ? [...filter.applicationStatus]
-          : undefined,
-        hasRsvp: filter.hasRsvp,
-        searchQuery: value.searchQuery,
-        emailVerified: value.emailVerified,
-      });
-    }
+    const filter = filterFromPreset(presetId);
+    if (!filter) return;
+    setSelectedPreset(presetId);
+    onChange({
+      ...filter,
+      searchQuery: value.searchQuery,
+      emailVerified: value.emailVerified,
+    });
   };
 
   const handleStatusToggle = (status: string) => {
@@ -202,7 +198,9 @@ export function AudienceBuilder({ value, onChange, disabled }: Props) {
               (value.applicationStatus &&
                 value.applicationStatus.length > 0) ||
               value.emailVerified === "yes" ||
-              value.emailVerified === "no") && (
+              value.emailVerified === "no" ||
+              value.decisionEmailSent === "yes" ||
+              value.decisionEmailSent === "no") && (
               <Button
                 variant="ghost"
                 size="sm"
@@ -288,6 +286,32 @@ export function AudienceBuilder({ value, onChange, disabled }: Props) {
                   </div>
                 ))}
               </div>
+            </div>
+
+            <div className="space-y-3">
+              <Label className="text-sm font-medium">Decision email</Label>
+              <Select
+                value={value.decisionEmailSent || "any"}
+                onValueChange={(v) => {
+                  setSelectedPreset(null);
+                  onChange({
+                    ...value,
+                    decisionEmailSent:
+                      v === "any" ? undefined : (v as "yes" | "no"),
+                    preset: undefined,
+                  });
+                }}
+                disabled={disabled}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Any" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="any">Any</SelectItem>
+                  <SelectItem value="no">Not sent</SelectItem>
+                  <SelectItem value="yes">Sent</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
 
             <div className="space-y-3">

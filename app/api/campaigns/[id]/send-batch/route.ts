@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import { and, eq } from "drizzle-orm";
 import { getCurrentUser } from "@/auth";
+import { db } from "@/lib/db";
+import { users } from "@/lib/db/schema";
 import { isAdmin } from "@/lib/utils";
 import {
   getCampaignById,
@@ -190,6 +193,23 @@ export async function POST(
           batchFailed++;
         } else {
           await updateRecipientStatus(recipient.id, "sent");
+          if (
+            campaign.templateId === "acceptance" ||
+            campaign.templateId === "rejection"
+          ) {
+            await db
+              .update(users)
+              .set({ decisionEmailSent: true })
+              .where(
+                and(
+                  eq(users.id, recipient.userId),
+                  eq(
+                    users.applicationStatus,
+                    campaign.templateId === "acceptance" ? "accepted" : "rejected",
+                  ),
+                ),
+              );
+          }
           batchSent++;
         }
       } catch (error) {

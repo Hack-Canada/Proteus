@@ -28,6 +28,7 @@ import { applyEmailTokens } from "@/lib/emails/template-tokens";
 import {
   EMAIL_TEMPLATES,
   AUDIENCE_PRESETS,
+  filterFromPreset,
   type AudienceFilterInput,
 } from "@/lib/validations/campaign";
 import {
@@ -59,18 +60,29 @@ type RecipientCount = {
   hasMore: boolean;
 };
 
-export function CampaignComposer() {
+type Props = {
+  initialPreset?: string;
+};
+
+export function CampaignComposer({ initialPreset }: Props) {
   const router = useRouter();
-  const [currentStep, setCurrentStep] = useState<WizardStep>("template");
+  const seededAudience = initialPreset ? filterFromPreset(initialPreset) : null;
+  const [currentStep, setCurrentStep] = useState<WizardStep>(
+    seededAudience ? "audience" : "template",
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSendingTest, setIsSendingTest] = useState(false);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
 
-  const [selectedTemplate, setSelectedTemplate] = useState<string | null>(null);
+  const [selectedTemplate, setSelectedTemplate] = useState<string | null>(
+    seededAudience?.preset === "accepted-not-emailed" ? "acceptance" : null,
+  );
   const [liveSubjects, setLiveSubjects] = useState<Record<string, string>>({});
   const [subject, setSubject] = useState("");
   const [customContent, setCustomContent] = useState("");
-  const [audienceFilter, setAudienceFilter] = useState<AudienceFilterInput>({});
+  const [audienceFilter, setAudienceFilter] = useState<AudienceFilterInput>(
+    seededAudience ?? {},
+  );
   const [testEmails, setTestEmails] = useState("");
   const [previewName, setPreviewName] = useState("Alex Johnson");
   const [previewUserId, setPreviewUserId] = useState("preview-id");
@@ -119,7 +131,9 @@ export function CampaignComposer() {
       (audienceFilter.roles && audienceFilter.roles.length > 0) ||
       audienceFilter.searchQuery ||
       audienceFilter.emailVerified === "yes" ||
-      audienceFilter.emailVerified === "no";
+      audienceFilter.emailVerified === "no" ||
+      audienceFilter.decisionEmailSent === "yes" ||
+      audienceFilter.decisionEmailSent === "no";
 
     if (hasAnyFilter) {
       fetch("/api/campaigns/recipients-preview", {
