@@ -6,6 +6,7 @@ import HackathonPrepEmail from "@/components/Emails/HackathonPrepEmail";
 import OnboardingEmail from "@/components/Emails/OnboardingEmail";
 import RejectionEmail from "@/components/Emails/RejectionEmail";
 import ReminderEmail from "@/components/Emails/ReminderEmail";
+import { RsvpCancelEmail, RsvpConfirmEmail } from "@/components/Emails/RsvpEmails";
 import RSVPReminder from "@/components/Emails/RSVPReminder";
 import { createAuditLog } from "@/lib/db/queries/audit-log";
 import { db } from "@/lib/db";
@@ -63,6 +64,10 @@ async function renderCodeTemplate(templateId: CodeTemplateId, name: string, user
       return render(HackathonPrepEmail({ name, userId }));
     case "rsvp-reminder":
       return render(RSVPReminder({ name }));
+    case "rsvp-confirm":
+      return render(RsvpConfirmEmail({ name }));
+    case "rsvp-cancel":
+      return render(RsvpCancelEmail({ name }));
   }
 }
 

@@ -43,6 +43,7 @@ export const DietSelect = ({ form }: DietSelectProps) => {
                 <SelectItem value="vegetarian">Vegetarian</SelectItem>
                 <SelectItem value="vegan">Vegan</SelectItem>
                 <SelectItem value="kosher">Kosher</SelectItem>
+                <SelectItem value="no beef">No Beef</SelectItem>
                 <SelectItem value="gluten">Gluten Free</SelectItem>
                 <SelectItem value="dairy">Dairy Free</SelectItem>
                 <SelectItem value="other">Other</SelectItem>

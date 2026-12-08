@@ -2,17 +2,111 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, ne } from "drizzle-orm";
 import { z } from "zod";
 
 import { getCurrentUser } from "@/auth";
 import { TRAVEL_CAP } from "@/lib/travel";
 import { db } from "@/lib/db";
 import { createAuditLog } from "@/lib/db/queries/audit-log";
-import { hackerApplications, teamMembers } from "@/lib/db/schema";
+import { auditLogs, hackerApplications, teamMembers, users } from "@/lib/db/schema";
 import { isAdmin } from "@/lib/utils";
 
 export type SaveTravelState = { ok: false; error: string } | null;
+
+export type AcceptTravelState =
+  | { ok: true; accepted: number }
+  | { ok: false; error: string }
+  | null;
+
+const travelApprovedNotAccepted = and(
+  eq(hackerApplications.submissionStatus, "submitted"),
+  eq(hackerApplications.needsTravelReimbursement, true),
+  eq(hackerApplications.travelDecision, "approved"),
+  ne(users.applicationStatus, "accepted"),
+);
+
+export async function acceptTravelApprovedApplications(
+  _prev: AcceptTravelState,
+  _formData: FormData,
+): Promise<AcceptTravelState> {
+  const user = await getCurrentUser();
+  const reviewerId = user?.id;
+  if (!reviewerId || !user || !isAdmin(user.role)) {
+    return { ok: false, error: "Only admins can accept applications." };
+  }
+
+  try {
+    const accepted = await db.transaction(async (tx) => {
+      const candidates = await tx
+        .select({
+          id: users.id,
+          applicationStatus: users.applicationStatus,
+        })
+        .from(hackerApplications)
+        .innerJoin(users, eq(users.id, hackerApplications.userId))
+        .where(travelApprovedNotAccepted);
+
+      if (candidates.length === 0) return 0;
+
+      const ids = candidates.map((row) => row.id);
+      const updated = await tx
+        .update(users)
+        .set({
+          applicationStatus: "accepted",
+          acceptedAt: new Date(),
+          decisionEmailSent: false,
+        })
+        .where(and(inArray(users.id, ids), ne(users.applicationStatus, "accepted")))
+        .returning({ id: users.id });
+
+      if (updated.length === 0) return 0;
+
+      const updatedIds = updated.map((row) => row.id);
+      const updatedSet = new Set(updatedIds);
+
+      await tx
+        .update(hackerApplications)
+        .set({ internalResult: "accepted" })
+        .where(inArray(hackerApplications.userId, updatedIds));
+
+      await tx.insert(auditLogs).values(
+        candidates
+          .filter((row) => updatedSet.has(row.id))
+          .map((row) => ({
+            userId: reviewerId,
+            action: "update",
+            entityType: "user",
+            entityId: row.id,
+            previousValue: JSON.stringify({ applicationStatus: row.applicationStatus }),
+            newValue: JSON.stringify({
+              applicationStatus: "accepted",
+              decisionEmailSent: false,
+            }),
+            metadata: JSON.stringify({
+              description:
+                "Accepted because travel reimbursement was approved. No email sent.",
+              updatedBy: user.email,
+            }),
+          })),
+      );
+
+      return updatedIds.length;
+    });
+
+    revalidatePath("/reimbursements");
+    revalidatePath("/reimbursements/review");
+    revalidatePath("/");
+    revalidatePath("/applications");
+    revalidatePath("/users");
+    revalidatePath("/review-applications");
+
+    return { ok: true, accepted };
+  } catch (error) {
+    console.error("Error accepting travel-approved applications:", error);
+    return { ok: false, error: "Could not accept those applications. Try again." };
+  }
+}
 
 const itemSchema = z
   .object({
