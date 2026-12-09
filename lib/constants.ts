@@ -1,7 +1,7 @@
 export const RESULTS_PER_PAGE = 25;
-export const MIN_REVIEW_LIMIT = 50;
+export const MIN_REVIEW_LIMIT = 500;
 export const MAX_REVIEW_LIMIT = Math.ceil(MIN_REVIEW_LIMIT * 3.5);
-export const REVIEWS_PER_APP = 5;
+export const REVIEWS_PER_APP = 1;
 export const RATINGS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
 export const MAX_TEAM_SIZE = 4;
 // Must match `export const revalidate` on the home page. Next cannot import it there.
@@ -35,7 +35,11 @@ export const navSections: NavSection[] = [
     label: "Overview",
     links: [
       { name: "Home", href: "/" },
-      { name: "Statistics", href: "/statistics", roles: ["admin", "organizer"] },
+      {
+        name: "Statistics",
+        href: "/statistics",
+        roles: ["admin", "organizer"],
+      },
     ],
   },
   {
@@ -45,7 +49,11 @@ export const navSections: NavSection[] = [
       { name: "Applications", href: "/applications", adminOnly: true },
       { name: "Teams", href: "/teams", adminOnly: true },
       { name: "Reimbursements", href: "/reimbursements", adminOnly: true },
-      { name: "Decisions", href: "/review-applications/decisions", adminOnly: true },
+      {
+        name: "Decisions",
+        href: "/review-applications/decisions",
+        adminOnly: true,
+      },
       { name: "Emails", href: "/emails", adminOnly: true },
     ],
   },
