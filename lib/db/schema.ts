@@ -201,6 +201,10 @@ export const hackerApplications = pgTable("hackerApplication", {
     onDelete: "set null",
   }),
   travelReviewedAt: timestamp("travelReviewedAt"),
+  travelClaimAmount: integer("travelClaimAmount"),
+  travelClaimGas: integer("travelClaimGas"),
+  travelClaimOrigin: text("travelClaimOrigin"),
+  travelClaimSubmittedAt: timestamp("travelClaimSubmittedAt"),
 });
 
 export const teams = pgTable("team", {
@@ -292,6 +296,7 @@ export const rsvp = pgTable("rsvp", {
   dietaryRestrictions: text("dietaryRestrictions"),
   tshirtSize: text("tshirtSize").notNull(),
   agreeToTerms: boolean("agreeToTerms").notNull(),
+  travelTermsAgreed: boolean("travelTermsAgreed").notNull().default(false),
   mediaConsent: boolean("mediaConsent").notNull(),
   createdAt: timestamp("createdAt")
     .notNull()
