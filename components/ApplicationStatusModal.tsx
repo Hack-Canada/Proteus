@@ -15,6 +15,8 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { ArrowUpRightFromSquare, Loader2 } from "lucide-react";
+import { Label } from "./ui/label";
+import { Switch } from "./ui/switch";
 
 type Props = {
   status: ApplicationStatus;
@@ -34,6 +36,7 @@ const ApplicationStatusModal = ({
   emailSent = false,
 }: Props) => {
   const [isOpen, setIsOpen] = useState(false);
+  const [sendEmailNow, setSendEmailNow] = useState(false);
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
 
@@ -52,7 +55,7 @@ const ApplicationStatusModal = ({
           headers: {
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({ status }),
+          body: JSON.stringify({ status, sendEmail: sendEmailNow }),
         });
 
         const data = await response.json();
@@ -77,7 +80,13 @@ const ApplicationStatusModal = ({
     status === "pending" || status === "waitlisted" || (decided && !emailSent);
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        setIsOpen(open);
+        if (open) setSendEmailNow(false);
+      }}
+    >
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent className="max-w-lg">
         {status === "not_applied" ? (
@@ -96,7 +105,7 @@ const ApplicationStatusModal = ({
                   ? "A decision email was sent for this status, so it can't be changed here."
                   : decided
                     ? "No decision email was sent, so this status can still be changed."
-                    : "Accept and reject send an email when the email switch is on. Waitlist does not."}
+                    : "Accept and reject email the applicant only if you turn on Send email now. Waitlist never sends an email."}
               </DialogDescription>
             </DialogHeader>
 
@@ -168,6 +177,28 @@ const ApplicationStatusModal = ({
                 <p className="text-sm font-medium text-foreground">
                   Ready to update application status
                 </p>
+
+                <div className="flex items-center justify-between gap-4 rounded-md border px-3 py-3 text-left">
+                  <div className="space-y-1">
+                    <Label
+                      htmlFor={`send-email-${userId}`}
+                      className="text-sm font-medium text-foreground"
+                    >
+                      Send email now
+                    </Label>
+                    <p className="text-xs text-muted-foreground">
+                      Off by default. Leave this off to change the status
+                      without emailing them.
+                    </p>
+                  </div>
+                  <Switch
+                    id={`send-email-${userId}`}
+                    checked={sendEmailNow}
+                    onCheckedChange={setSendEmailNow}
+                    disabled={isPending}
+                    aria-label="Send email now"
+                  />
+                </div>
 
                 <div className="flex gap-2 max-xs:flex-col">
                   <Button

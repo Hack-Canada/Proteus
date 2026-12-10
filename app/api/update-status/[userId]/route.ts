@@ -14,6 +14,7 @@ import { isAdmin } from "@/lib/utils";
 
 const updateStatusSchema = z.object({
   status: z.enum(["accepted", "rejected", "waitlisted"]),
+  sendEmail: z.boolean().optional(),
 });
 
 export async function PATCH(req: NextRequest, props: { params: Promise<{ userId: string }> }): Promise<NextResponse<ApiResponse>> {
@@ -39,6 +40,7 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ userId:
     }
 
     const { status } = validatedFields.data;
+    const sendNow = validatedFields.data.sendEmail === true;
     const { userId } = params;
 
     if (!userId) {
@@ -76,7 +78,8 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ userId:
       });
     }
 
-    const wantsEmail = status === "accepted" || status === "rejected";
+    const wantsEmail =
+      sendNow && (status === "accepted" || status === "rejected");
     const emailGate = wantsEmail ? await canSendEmail() : null;
     const willSend = Boolean(wantsEmail && emailGate?.ok);
 
@@ -104,7 +107,8 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ userId:
         .set({
           applicationStatus: status,
           acceptedAt: status === "accepted" ? new Date() : null,
-          decisionEmailSent: wantsEmail ? willSend : null,
+          decisionEmailSent:
+            status === "accepted" || status === "rejected" ? willSend : null,
         })
         .where(eq(users.id, existingUser.id));
 
@@ -136,8 +140,12 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ userId:
       success: true,
       message: `User status updated successfully. ${existingApplication.firstName} now has the status of '${status}'.${
         wantsEmail && !emailGate?.ok
-          ? " No email was sent, so this status can still be changed. Turn the email switch on and set the status again to send it."
-          : ""
+          ? " No email was sent because the email switch is off, so this status can still be changed."
+          : willSend
+            ? " Decision email sent."
+            : status === "accepted" || status === "rejected"
+              ? " No email was sent, so this status can still be changed."
+              : ""
       }`,
       data: { status },
     });

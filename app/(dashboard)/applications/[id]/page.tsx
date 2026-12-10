@@ -16,6 +16,7 @@ import ApplicationActions from "@/components/ApplicationActions";
 import { isAdmin } from "@/lib/utils";
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { getTeamForUser } from "@/data/teams";
 
 const HackerPage = async (
@@ -47,6 +48,9 @@ const HackerPage = async (
     getApplicationReviews(hacker.id),
     hacker ? getTeamForUser(hacker.userId) : Promise.resolve(null),
   ]);
+  const ownReview = reviews?.find(
+    (review) => review.reviewerId === currentUser.id,
+  );
 
   return (
     <Container className="space-y-6 md:space-y-8">
@@ -67,12 +71,28 @@ const HackerPage = async (
             </div>
             <div className="flex w-full flex-col gap-6 md:gap-8 xl:w-1/3">
               <div className="rounded-md border">
-                <div className="border-b bg-muted/75 p-4">
-                  <h2 className="font-semibold">Application Reviews</h2>
-                  <p className="text-sm text-muted-foreground">
-                    {reviews?.length || 0} review
-                    {reviews?.length === 1 ? "" : "s"}
-                  </p>
+                <div className="flex items-center justify-between gap-3 border-b bg-muted/75 p-4">
+                  <div>
+                    <h2 className="font-semibold">Application Reviews</h2>
+                    <p className="text-sm text-muted-foreground">
+                      {reviews?.length || 0} review
+                      {reviews?.length === 1 ? "" : "s"}
+                    </p>
+                  </div>
+                  {isAdmin(currentUser.role) &&
+                    (ownReview ? (
+                      <span className="shrink-0 text-xs font-medium text-muted-foreground">
+                        You rated {ownReview.rating}/10
+                      </span>
+                    ) : (
+                      <Button asChild size="sm" className="shrink-0">
+                        <Link
+                          href={`/review-applications/review?applicationId=${hacker.id}`}
+                        >
+                          Review
+                        </Link>
+                      </Button>
+                    ))}
                 </div>
                 <div className="divide-y">
                   {reviews && reviews.length > 0 ? (
