@@ -2,15 +2,30 @@ export const RSVP_WINDOW_DAYS = 7;
 
 const TORONTO = "America/Toronto";
 
-function torontoDayIndex(date: Date) {
-  const formatted = new Intl.DateTimeFormat("en-CA", {
+function torontoDate(date: Date) {
+  return new Intl.DateTimeFormat("en-CA", {
     timeZone: TORONTO,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
   }).format(date);
-  const [year, month, day] = formatted.split("-").map(Number);
+}
+
+function torontoDayIndex(date: Date) {
+  const [year, month, day] = torontoDate(date).split("-").map(Number);
   return Date.UTC(year, month - 1, day) / 86_400_000;
+}
+
+/** Days left in the RSVP window. 7 on the Toronto day they were accepted, 0 on the deadline day. */
+export function rsvpDaysLeft(acceptedAt: Date, now = new Date()) {
+  return torontoDayIndex(acceptedAt) + RSVP_WINDOW_DAYS - torontoDayIndex(now);
+}
+
+/** Last Toronto day the daily reminder schedule may send. */
+export const RSVP_REMINDER_LAST_DAY = "2026-12-31";
+
+export function rsvpReminderScheduleOpen(now = new Date()) {
+  return torontoDate(now) <= RSVP_REMINDER_LAST_DAY;
 }
 
 export function formatRsvpDeadline(acceptedAt: Date) {
@@ -38,6 +53,14 @@ function selfCheck() {
   if (!phrase.includes("December 16")) throw new Error("rsvp email deadline");
   if (rsvpDeadlinePhrase(null) !== "within 7 days of the day you were accepted") {
     throw new Error("rsvp email fallback");
+  }
+  const twoDaysLeft = new Date("2026-12-14T17:00:00.000Z");
+  if (rsvpDaysLeft(accepted, twoDaysLeft) !== 2) throw new Error("rsvp reminder day");
+  if (!rsvpReminderScheduleOpen(new Date("2027-01-01T04:00:00.000Z"))) {
+    throw new Error("rsvp reminder closed on Dec 31");
+  }
+  if (rsvpReminderScheduleOpen(new Date("2027-01-01T05:30:00.000Z"))) {
+    throw new Error("rsvp reminder open after Dec 31");
   }
 }
 

@@ -39,6 +39,7 @@
     "@react-email/text": "^0.1.6",
     "@tanstack/react-table": "^8.21.3",
     "@types/bcryptjs": "^2.4.6",
+    "@vercel/schedules": "^0.0.4",
     "arctic": "^1.9.2",
     "bcryptjs": "^2.4.3",
     "class-variance-authority": "^0.7.0",

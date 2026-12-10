@@ -1,0 +1,15 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "app/api/schedules/rsvp-reminder/route.ts": {
+      "experimentalTriggers": [{ "type": "schedule/v1beta" }]
+    }
+  },
+  "schedules": {
+    "rsvp-reminder": {
+      "schedule": "0 9 * * *",
+      "timezone": "America/Toronto",
+      "function": "api/schedules/rsvp-reminder"
+    }
+  }
+}
