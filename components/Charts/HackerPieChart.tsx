@@ -46,9 +46,10 @@ const HackerPieChart = ({ applicantsCount, data }: Props) => {
       {/* from and to date */}
       <p className="text-center text-xs md:text-sm">
         July 12, 2024 -{" "}
-        {new Intl.DateTimeFormat("default", { dateStyle: "long" }).format(
-          new Date(),
-        )}
+        {new Intl.DateTimeFormat("en-US", {
+          dateStyle: "long",
+          timeZone: "America/Toronto",
+        }).format(new Date())}
       </p>
 
       <ChartContainer

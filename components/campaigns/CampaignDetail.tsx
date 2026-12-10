@@ -203,7 +203,9 @@ export function CampaignDetail({ campaignId, currentUserId, onBack }: Props) {
 
   const formatDate = (dateString: string | null) => {
     if (!dateString) return "N/A";
-    return new Date(dateString).toLocaleString();
+    return new Date(dateString).toLocaleString("en-US", {
+      timeZone: "America/Toronto",
+    });
   };
 
   const canApprove =

@@ -164,11 +164,12 @@ export function CampaignList({ currentUserId, onViewCampaign }: Props) {
   };
 
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString("en-US", {
+    return new Date(dateString).toLocaleString("en-US", {
       month: "short",
       day: "numeric",
       hour: "numeric",
       minute: "2-digit",
+      timeZone: "America/Toronto",
     });
   };
 

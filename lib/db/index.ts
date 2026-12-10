@@ -1,4 +1,4 @@
-import { Pool } from "@neondatabase/serverless";
+import { Pool, types } from "@neondatabase/serverless";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/neon-serverless";
 
@@ -7,6 +7,9 @@ import * as schema from "./schema";
 declare global {
   var _db: ReturnType<typeof drizzle<typeof schema>> | undefined;
 }
+
+// timestamp without time zone is UTC wall clock (session TimeZone is GMT).
+types.setTypeParser(1114, (value: string) => new Date(`${value.replace(" ", "T")}Z`));
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,

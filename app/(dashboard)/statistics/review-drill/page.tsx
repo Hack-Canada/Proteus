@@ -216,11 +216,12 @@ export default async function ReviewDrillPage({ searchParams }: PageProps) {
                     {formatDuration(review.duration)}
                   </td>
                   <td className="px-4 py-3 text-muted-foreground">
-                    {new Date(review.createdAt).toLocaleDateString("en-US", {
+                    {new Date(review.createdAt).toLocaleString("en-US", {
                       month: "short",
                       day: "numeric",
                       hour: "2-digit",
                       minute: "2-digit",
+                      timeZone: "America/Toronto",
                     })}
                   </td>
                   <td className="px-4 py-3 text-center">

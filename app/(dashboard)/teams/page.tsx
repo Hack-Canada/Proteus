@@ -72,7 +72,9 @@ export default async function TeamsPage(props: {
             <p className="mt-3 text-xs text-muted-foreground">
               {team.isPublic ? "Public" : "Private"}
               {team.answersLocked ? " · answers locked" : ""} ·{" "}
-              {team.createdAt.toLocaleDateString("en-CA")}
+              {team.createdAt.toLocaleDateString("en-CA", {
+                timeZone: "America/Toronto",
+              })}
             </p>
           </Link>
         ))}
