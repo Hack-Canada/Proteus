@@ -2,7 +2,6 @@ import { RESULTS_PER_PAGE } from "@/lib/constants";
 import { db } from "@/lib/db";
 import { applicationReviews, hackerApplications, users } from "@/lib/db/schema";
 import { and, asc, count, desc, ilike, eq, isNull, or, type SQL } from "drizzle-orm";
-import { emailVerifiedWhere } from "@/lib/email-verified";
 
 export const getApplicationWithUserById = async (id: string) => {
   try {
@@ -94,7 +93,7 @@ function applicationSearchConditions(
   levelOfStudy: string | undefined,
   applicationType: string | undefined,
   status: string | undefined,
-  emailVerified: string | undefined,
+  decisionEmail: string | undefined,
   travel: string | undefined,
 ) {
   const conditions: SQL[] = [];
@@ -119,13 +118,21 @@ function applicationSearchConditions(
     conditions.push(eq(users.applicationStatus, status));
   }
 
-  const verified = emailVerifiedWhere(emailVerified);
-  if (verified) conditions.push(verified);
+  const decision = decisionEmailWhere(decisionEmail);
+  if (decision) conditions.push(decision);
 
   const travelCondition = travelWhere(travel);
   if (travelCondition) conditions.push(travelCondition);
 
   return conditions;
+}
+
+export function decisionEmailWhere(value: string | undefined): SQL | undefined {
+  if (value === "yes") return eq(users.decisionEmailSent, true);
+  if (value === "no") {
+    return or(eq(users.decisionEmailSent, false), isNull(users.decisionEmailSent));
+  }
+  return undefined;
 }
 
 function travelWhere(value: string | undefined): SQL | undefined {
@@ -154,7 +161,7 @@ export const getApplicationsSearch = async (
   levelOfStudy: string | undefined,
   applicationType: string | undefined,
   status: string | undefined,
-  emailVerified: string | undefined,
+  decisionEmail: string | undefined,
   travel: string | undefined,
   offset: number,
 ) => {
@@ -166,7 +173,7 @@ export const getApplicationsSearch = async (
       levelOfStudy,
       applicationType,
       status,
-      emailVerified,
+      decisionEmail,
       travel,
     );
 
@@ -194,7 +201,7 @@ export const getNumApplicationsSearch = async (
   levelOfStudy: string | undefined,
   applicationType: string | undefined,
   status: string | undefined,
-  emailVerified: string | undefined,
+  decisionEmail: string | undefined,
   travel: string | undefined,
 ) => {
   try {
@@ -205,7 +212,7 @@ export const getNumApplicationsSearch = async (
       levelOfStudy,
       applicationType,
       status,
-      emailVerified,
+      decisionEmail,
       travel,
     );
 

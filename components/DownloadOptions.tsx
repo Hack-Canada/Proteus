@@ -32,11 +32,18 @@ const DownloadOptions = ({ entity, className }: Props) => {
   const [isPending, startTransition] = useTransition();
   const [filter, setFilter] = useState("all");
   const [emailVerified, setEmailVerified] = useState("all");
+  const [decisionEmail, setDecisionEmail] = useState("all");
+  const applications = entity === "applications";
 
   const handleDownload = (fileType: "csv" | "json") => {
     startTransition(async () => {
       try {
-        const data = await getDownloadableFile(entity, filter, emailVerified);
+        const data = await getDownloadableFile(
+          entity,
+          filter,
+          applications ? undefined : emailVerified,
+          applications ? decisionEmail : undefined,
+        );
         if (!data || !Array.isArray(data) || data.length === 0) {
           toast.error(`No ${entity} data available to download.`);
           return;
@@ -44,14 +51,24 @@ const DownloadOptions = ({ entity, className }: Props) => {
         if (fileType === "csv") {
           const csvData = convertArrayToCSV(data);
           const blob = new Blob([csvData], { type: "text/csv" });
-          const filename = downloadName(entity, filter, emailVerified, "csv");
+          const filename = downloadName(
+            entity,
+            filter,
+            applications ? decisionEmail : emailVerified,
+            "csv",
+          );
           saveAs(blob, filename);
         } else if (fileType === "json") {
           const jsonData = JSON.stringify(data, null, 2);
           const blob = new Blob([jsonData], {
             type: "application/json;charset=utf-8;",
           });
-          const filename = downloadName(entity, filter, emailVerified, "json");
+          const filename = downloadName(
+            entity,
+            filter,
+            applications ? decisionEmail : emailVerified,
+            "json",
+          );
           saveAs(blob, filename);
         }
       } catch (error) {
@@ -72,7 +89,9 @@ const DownloadOptions = ({ entity, className }: Props) => {
           Download Options
         </h3>
         <p className="text-sm text-muted-foreground">
-          Export {entity} data. Optionally filter by status and email verification before downloading.
+          Export {entity} data. Optionally filter by status and{" "}
+          {applications ? "whether the decision email was sent" : "email verification"}{" "}
+          before downloading.
         </p>
       </div>
 
@@ -89,16 +108,29 @@ const DownloadOptions = ({ entity, className }: Props) => {
             ))}
           </SelectContent>
         </Select>
-        <Select value={emailVerified} onValueChange={setEmailVerified}>
-          <SelectTrigger className="w-full">
-            <SelectValue placeholder="Email verified" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Email: any</SelectItem>
-            <SelectItem value="yes">Email: verified</SelectItem>
-            <SelectItem value="no">Email: not verified</SelectItem>
-          </SelectContent>
-        </Select>
+        {applications ? (
+          <Select value={decisionEmail} onValueChange={setDecisionEmail}>
+            <SelectTrigger className="w-full">
+              <SelectValue placeholder="Decision email" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Decision email: any</SelectItem>
+              <SelectItem value="yes">Decision email: sent</SelectItem>
+              <SelectItem value="no">Decision email: not sent</SelectItem>
+            </SelectContent>
+          </Select>
+        ) : (
+          <Select value={emailVerified} onValueChange={setEmailVerified}>
+            <SelectTrigger className="w-full">
+              <SelectValue placeholder="Email verified" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Email: any</SelectItem>
+              <SelectItem value="yes">Email: verified</SelectItem>
+              <SelectItem value="no">Email: not verified</SelectItem>
+            </SelectContent>
+          </Select>
+        )}
       </div>
 
       <div className="mt-4 flex items-center gap-3">
@@ -126,13 +158,18 @@ export default DownloadOptions;
 function downloadName(
   entity: string,
   filter: string,
-  emailVerified: string,
+  extra: string,
   ext: "csv" | "json",
 ) {
   const parts = [entity];
   if (filter !== "all") parts.push(filter);
-  if (emailVerified === "yes") parts.push("verified");
-  if (emailVerified === "no") parts.push("unverified");
+  if (entity === "applications") {
+    if (extra === "yes") parts.push("emailed");
+    if (extra === "no") parts.push("not-emailed");
+  } else {
+    if (extra === "yes") parts.push("verified");
+    if (extra === "no") parts.push("unverified");
+  }
   if (parts.length === 1) return `${entity}data.${ext}`;
   return `${parts.join("-")}.${ext}`;
 }

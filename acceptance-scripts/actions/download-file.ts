@@ -7,11 +7,13 @@ import { and, desc, eq } from "drizzle-orm";
 import { getAllCheckInsForDownload } from "@/data/check-ins";
 import { rsvpWhere, type RsvpListFilters } from "@/data/rsvps";
 import { emailVerifiedWhere } from "@/lib/email-verified";
+import { decisionEmailWhere } from "@/data/applications";
 
 export const getDownloadableFile = async (
   entity: "users" | "applications",
   filter?: string,
   emailVerified?: string,
+  decisionEmail?: string,
 ) => {
   const user = await getCurrentUser();
 
@@ -39,11 +41,12 @@ export const getDownloadableFile = async (
       if (filter && filter !== "all") {
         conditions.push(eq(hackerApplications.internalResult, filter));
       }
-      if (verified) conditions.push(verified);
+      const decision = decisionEmailWhere(decisionEmail);
+      if (decision) conditions.push(decision);
       if (conditions.length === 0) {
         return await db.select().from(hackerApplications);
       }
-      if (!verified) {
+      if (!decision) {
         return await db
           .select()
           .from(hackerApplications)

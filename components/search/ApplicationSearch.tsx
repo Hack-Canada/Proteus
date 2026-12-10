@@ -10,7 +10,7 @@ import { SearchInput } from "@/components/ui/search-input";
 import { StatusSelect } from "./StatusSelect";
 import { LevelSelect } from "./LevelSelect";
 import { TrackSelect } from "./TrackSelect";
-import { EmailVerifiedSelect } from "./EmailVerifiedSelect";
+import { DecisionEmailSelect } from "./DecisionEmailSelect";
 import { TravelSelect } from "./TravelSelect";
 
 const schema = z.object({
@@ -30,7 +30,7 @@ const schema = z.object({
       "cancelled",
     ] as const)
     .optional(),
-  emailVerified: z.enum(["all", "yes", "no"]).optional(),
+  decisionEmail: z.enum(["all", "yes", "no"]).optional(),
   travel: z
     .enum(["all", "yes", "no", "approved", "rejected", "pending"])
     .optional(),
@@ -50,7 +50,7 @@ export const ApplicationSearch = () => {
       applicationType: "all",
       levelOfStudy: "all",
       status: "all",
-      emailVerified: "all",
+      decisionEmail: "all",
       travel: "all",
     },
   });
@@ -95,7 +95,7 @@ export const ApplicationSearch = () => {
             <TrackSelect form={form} />
             <LevelSelect form={form} />
             <StatusSelect form={form} />
-            <EmailVerifiedSelect form={form} />
+            <DecisionEmailSelect form={form} />
             <TravelSelect form={form} />
           </div>
 
