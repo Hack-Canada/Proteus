@@ -17,6 +17,7 @@ import { canSendEmail } from "@/lib/email-switch";
 import { sendEmail } from "@/lib/ses";
 import { renderEmailTemplate } from "@/lib/emails/stored-templates";
 import { applyEmailTokens } from "@/lib/emails/template-tokens";
+import { templateMarksDecisionEmailSent } from "@/lib/validations/campaign";
 
 export const maxDuration = 60;
 
@@ -193,20 +194,19 @@ export async function POST(
           batchFailed++;
         } else {
           await updateRecipientStatus(recipient.id, "sent");
-          if (
-            campaign.templateId === "acceptance" ||
-            campaign.templateId === "rejection"
-          ) {
+          if (templateMarksDecisionEmailSent(campaign.templateId)) {
+            await db
+              .update(users)
+              .set({ decisionEmailSent: true })
+              .where(eq(users.id, recipient.userId));
+          } else if (campaign.templateId === "rejection") {
             await db
               .update(users)
               .set({ decisionEmailSent: true })
               .where(
                 and(
                   eq(users.id, recipient.userId),
-                  eq(
-                    users.applicationStatus,
-                    campaign.templateId === "acceptance" ? "accepted" : "rejected",
-                  ),
+                  eq(users.applicationStatus, "rejected"),
                 ),
               );
           }

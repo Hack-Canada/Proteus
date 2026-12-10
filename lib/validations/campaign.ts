@@ -77,6 +77,8 @@ export const EMAIL_TEMPLATES = [
     subject:
       "[ACTION REQUIRED] Congratulations, you have been accepted to Hack Canada",
     needsUserId: false,
+    // A sent copy of this template is the decision email.
+    marksDecisionEmailSent: true,
   },
   {
     id: "rejection" as const,
@@ -193,6 +195,26 @@ export const AUDIENCE_PRESETS = [
     },
   },
 ] as const;
+
+export function templateMarksDecisionEmailSent(templateId: string) {
+  const template = EMAIL_TEMPLATES.find((item) => item.id === templateId);
+  return (
+    template != null &&
+    "marksDecisionEmailSent" in template &&
+    template.marksDecisionEmailSent
+  );
+}
+
+function assertDecisionEmailTemplate() {
+  if (!templateMarksDecisionEmailSent("acceptance")) {
+    throw new Error("acceptance template must mark the decision email sent");
+  }
+  if (templateMarksDecisionEmailSent("onboarding")) {
+    throw new Error("onboarding is not a decision email");
+  }
+}
+
+assertDecisionEmailTemplate();
 
 export function filterFromPreset(presetId: string): AudienceFilterInput | null {
   const preset = AUDIENCE_PRESETS.find((item) => item.id === presetId);
