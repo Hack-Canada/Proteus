@@ -12,9 +12,11 @@ import {
 import { toast } from "sonner";
 import { getDownloadableFile } from "@/acceptance-scripts/actions/download-file";
 import { saveAs } from "file-saver";
+import { cn } from "@/lib/utils";
 
 type Props = {
   entity: "users" | "applications";
+  className?: string;
 };
 
 const STATUS_FILTERS = [
@@ -26,7 +28,7 @@ const STATUS_FILTERS = [
   { value: "cancelled", label: "Cancelled" },
 ];
 
-const DownloadOptions = ({ entity }: Props) => {
+const DownloadOptions = ({ entity, className }: Props) => {
   const [isPending, startTransition] = useTransition();
   const [filter, setFilter] = useState("all");
   const [emailVerified, setEmailVerified] = useState("all");
@@ -59,7 +61,12 @@ const DownloadOptions = ({ entity }: Props) => {
   };
 
   return (
-    <div className="h-fit w-fit rounded-xl border bg-card p-6 shadow-sm transition-all duration-200 hover:shadow-md max-md:w-full">
+    <div
+      className={cn(
+        "h-fit w-fit rounded-xl border bg-card p-6 shadow-sm transition-all duration-200 hover:shadow-md max-md:w-full",
+        className,
+      )}
+    >
       <div className="space-y-2">
         <h3 className="text-lg font-semibold text-foreground">
           Download Options

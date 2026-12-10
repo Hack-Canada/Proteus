@@ -45,6 +45,7 @@ const ApplicationsPage = async (props: ApplicationsPageProps) => {
     getParamAsString(searchParams["applicationType"]) || "all";
   const status = getParamAsString(searchParams["status"]) || "all";
   const emailVerified = getParamAsString(searchParams["emailVerified"]) || "all";
+  const travel = getParamAsString(searchParams["travel"]) || "all";
 
   const params = new URLSearchParams();
   params.append("firstName", firstName);
@@ -54,6 +55,7 @@ const ApplicationsPage = async (props: ApplicationsPageProps) => {
   params.append("applicationType", applicationType);
   params.append("status", status);
   params.append("emailVerified", emailVerified);
+  params.append("travel", travel);
 
   const start = (Number(page) - 1) * Number(perPage);
 
@@ -66,6 +68,7 @@ const ApplicationsPage = async (props: ApplicationsPageProps) => {
       applicationType,
       status,
       emailVerified,
+      travel,
     ) ?? 0,
     getApplicationsSearch(
       firstName,
@@ -75,6 +78,7 @@ const ApplicationsPage = async (props: ApplicationsPageProps) => {
       applicationType,
       status,
       emailVerified,
+      travel,
       start,
     ),
   ]);
@@ -99,8 +103,8 @@ const ApplicationsPage = async (props: ApplicationsPageProps) => {
             <div className="w-full flex-1">
               <ApplicationSearch />
             </div>
-            <div className="w-full shrink-0 lg:w-auto">
-              <DownloadOptions entity="applications" />
+            <div className="w-full max-w-xs shrink-0">
+              <DownloadOptions entity="applications" className="w-full" />
             </div>
           </div>
         </section>

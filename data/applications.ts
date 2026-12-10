@@ -1,7 +1,7 @@
 import { RESULTS_PER_PAGE } from "@/lib/constants";
 import { db } from "@/lib/db";
 import { applicationReviews, hackerApplications, users } from "@/lib/db/schema";
-import { and, asc, count, desc, ilike, eq } from "drizzle-orm";
+import { and, asc, count, desc, ilike, eq, isNull, or, type SQL } from "drizzle-orm";
 import { emailVerifiedWhere } from "@/lib/email-verified";
 
 export const getApplicationWithUserById = async (id: string) => {
@@ -95,8 +95,9 @@ function applicationSearchConditions(
   applicationType: string | undefined,
   status: string | undefined,
   emailVerified: string | undefined,
+  travel: string | undefined,
 ) {
-  const conditions = [];
+  const conditions: SQL[] = [];
 
   if (firstName)
     conditions.push(
@@ -121,7 +122,29 @@ function applicationSearchConditions(
   const verified = emailVerifiedWhere(emailVerified);
   if (verified) conditions.push(verified);
 
+  const travelCondition = travelWhere(travel);
+  if (travelCondition) conditions.push(travelCondition);
+
   return conditions;
+}
+
+function travelWhere(value: string | undefined): SQL | undefined {
+  if (value === "yes") return eq(hackerApplications.needsTravelReimbursement, true);
+  if (value === "no") {
+    return or(
+      eq(hackerApplications.needsTravelReimbursement, false),
+      isNull(hackerApplications.needsTravelReimbursement),
+    );
+  }
+  if (value === "approved") return eq(hackerApplications.travelDecision, "approved");
+  if (value === "rejected") return eq(hackerApplications.travelDecision, "rejected");
+  if (value === "pending") {
+    return and(
+      eq(hackerApplications.needsTravelReimbursement, true),
+      isNull(hackerApplications.travelDecision),
+    );
+  }
+  return undefined;
 }
 
 export const getApplicationsSearch = async (
@@ -132,6 +155,7 @@ export const getApplicationsSearch = async (
   applicationType: string | undefined,
   status: string | undefined,
   emailVerified: string | undefined,
+  travel: string | undefined,
   offset: number,
 ) => {
   try {
@@ -143,6 +167,7 @@ export const getApplicationsSearch = async (
       applicationType,
       status,
       emailVerified,
+      travel,
     );
 
     return await db
@@ -170,6 +195,7 @@ export const getNumApplicationsSearch = async (
   applicationType: string | undefined,
   status: string | undefined,
   emailVerified: string | undefined,
+  travel: string | undefined,
 ) => {
   try {
     const conditions = applicationSearchConditions(
@@ -180,6 +206,7 @@ export const getNumApplicationsSearch = async (
       applicationType,
       status,
       emailVerified,
+      travel,
     );
 
     const applications = await db

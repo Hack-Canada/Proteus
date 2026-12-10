@@ -11,6 +11,7 @@ import { StatusSelect } from "./StatusSelect";
 import { LevelSelect } from "./LevelSelect";
 import { TrackSelect } from "./TrackSelect";
 import { EmailVerifiedSelect } from "./EmailVerifiedSelect";
+import { TravelSelect } from "./TravelSelect";
 
 const schema = z.object({
   firstName: z.string().optional(),
@@ -30,6 +31,9 @@ const schema = z.object({
     ] as const)
     .optional(),
   emailVerified: z.enum(["all", "yes", "no"]).optional(),
+  travel: z
+    .enum(["all", "yes", "no", "approved", "rejected", "pending"])
+    .optional(),
 });
 
 type SearchFormValues = z.infer<typeof schema>;
@@ -47,6 +51,7 @@ export const ApplicationSearch = () => {
       levelOfStudy: "all",
       status: "all",
       emailVerified: "all",
+      travel: "all",
     },
   });
 
@@ -91,6 +96,7 @@ export const ApplicationSearch = () => {
             <LevelSelect form={form} />
             <StatusSelect form={form} />
             <EmailVerifiedSelect form={form} />
+            <TravelSelect form={form} />
           </div>
 
           <div className="flex items-center gap-4 border-t pt-6">
