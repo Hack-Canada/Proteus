@@ -120,13 +120,12 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ userId:
         .where(eq(hackerApplications.userId, existingUser.id));
 
       if (wantsEmail && emailGate?.ok) {
-        const sendEmail =
-          status === "accepted" ? sendAcceptanceEmail : sendRejectionEmail;
-
-        const response = await sendEmail(
-          existingApplication.firstName || existingUser.name.split(" ")[0],
-          existingUser.email,
-        );
+        const firstName =
+          existingApplication.firstName || existingUser.name.split(" ")[0];
+        const response =
+          status === "accepted"
+            ? await sendAcceptanceEmail(firstName, existingUser.email, existingUser.id)
+            : await sendRejectionEmail(firstName, existingUser.email);
 
         if (response.error) {
           throw new Error(`Failed to send ${status} email: ${response.error}`);

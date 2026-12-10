@@ -13,6 +13,7 @@ import { db } from "@/lib/db";
 import { emailTemplateRevisions, users } from "@/lib/db/schema";
 import { EMAIL_TEMPLATES } from "@/lib/validations/campaign";
 import { applyEmailTokens, ownReviewBlock } from "@/lib/emails/template-tokens";
+import { rsvpDeadlinePhrase } from "@/lib/rsvp-window";
 
 const HTML_MAX = 300_000;
 const SUBJECT_MAX = 200;
@@ -50,10 +51,15 @@ function ensureEmailTemplateTable() {
   return tableReady;
 }
 
-async function renderCodeTemplate(templateId: CodeTemplateId, name: string, userId: string) {
+async function renderCodeTemplate(
+  templateId: CodeTemplateId,
+  name: string,
+  userId: string,
+  deadline?: string,
+) {
   switch (templateId) {
     case "acceptance":
-      return render(AcceptanceEmail({ name }));
+      return render(AcceptanceEmail({ name, deadline }));
     case "rejection":
       return render(RejectionEmail({ name }));
     case "reminder":
@@ -63,7 +69,7 @@ async function renderCodeTemplate(templateId: CodeTemplateId, name: string, user
     case "hackathon-prep":
       return render(HackathonPrepEmail({ name, userId }));
     case "rsvp-reminder":
-      return render(RSVPReminder({ name }));
+      return render(RSVPReminder({ name, deadline }));
     case "rsvp-confirm":
       return render(RsvpConfirmEmail({ name }));
     case "rsvp-cancel":
@@ -109,9 +115,23 @@ async function findByStatus(templateId: string, status: "live" | "pending") {
   return row ?? null;
 }
 
+async function deadlinePhraseFor(templateId: string, userId: string) {
+  if (templateId !== "acceptance" && templateId !== "rsvp-reminder") return undefined;
+  if (!userId || userId === "preview-id" || userId === "{userId}") {
+    return rsvpDeadlinePhrase(null);
+  }
+  const [row] = await db
+    .select({ acceptedAt: users.acceptedAt })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+  return rsvpDeadlinePhrase(row?.acceptedAt ?? null);
+}
+
 export async function renderEmailTemplate(templateId: string, name: string, userId = "") {
   if (!isCodeTemplate(templateId)) throw new Error(`Unknown template: ${templateId}`);
   const meta = CODE_TEMPLATES.find((template) => template.id === templateId)!;
+  const deadline = await deadlinePhraseFor(templateId, userId);
   let live = cachedLive(templateId);
   if (live === undefined) {
     const row = await findByStatus(templateId, "live");
@@ -120,13 +140,13 @@ export async function renderEmailTemplate(templateId: string, name: string, user
   }
   if (live) {
     return {
-      subject: applyEmailTokens(live.subject, name, userId),
-      html: applyEmailTokens(live.html, name, userId),
+      subject: applyEmailTokens(live.subject, name, userId, deadline),
+      html: applyEmailTokens(live.html, name, userId, deadline),
     };
   }
   return {
-    subject: applyEmailTokens(meta.subject, name, userId),
-    html: await renderCodeTemplate(templateId, name, userId),
+    subject: applyEmailTokens(meta.subject, name, userId, deadline),
+    html: await renderCodeTemplate(templateId, name, userId, deadline),
   };
 }
 
@@ -140,7 +160,7 @@ export async function editableTemplateSource(templateId: CodeTemplateId, userId:
   const meta = CODE_TEMPLATES.find((template) => template.id === templateId)!;
   return {
     subject: meta.subject,
-    html: await renderCodeTemplate(templateId, "{name}", "{userId}"),
+    html: await renderCodeTemplate(templateId, "{name}", "{userId}", rsvpDeadlinePhrase(null)),
     from: "code" as const,
   };
 }

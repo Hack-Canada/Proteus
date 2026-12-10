@@ -35,8 +35,7 @@ const PROD_SUBJECTS: Record<string, string> = {
     "We Noticed You Haven't Applied Yet – Don't Miss Out on Hack Canada!",
   onboarding: `Important Links and Information for Hack Canada ${hackathonYear}`,
   "hackathon-prep": "🚀 Hack Canada Event Details and Check-in Information",
-  "rsvp-reminder":
-    "🚨 Urgent: Final RSVP Reminder - Please Respond by Tonight for Hack Canada",
+  "rsvp-reminder": "RSVP to keep your Hack Canada spot",
   "rsvp-confirm": "You're confirmed for Hack Canada",
   "rsvp-cancel": "Your Hack Canada RSVP is cancelled",
 };

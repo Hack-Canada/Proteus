@@ -114,8 +114,7 @@ export const EMAIL_TEMPLATES = [
     id: "rsvp-reminder" as const,
     name: "RSVP Reminder",
     description: "Urgent reminder for accepted users to RSVP",
-    subject:
-      "🚨 Urgent: Final RSVP Reminder - Please Respond by Tonight for Hack Canada",
+    subject: "RSVP to keep your Hack Canada spot",
     needsUserId: false,
   },
   {

@@ -89,9 +89,10 @@ export const sendApplicationEmail = async (
 export const sendAcceptanceEmail = async (
   recipientName: string,
   recipientEmail: string,
+  userId = "",
 ) => {
-  const email = await renderEmailTemplate("acceptance", recipientName);
-  const result = await sendEmail(recipientEmail, email.subject, email.html);
+  const rendered = await renderEmailTemplate("acceptance", recipientName, userId);
+  const result = await sendEmail(recipientEmail, rendered.subject, rendered.html);
   return result;
 };
 
@@ -104,8 +105,8 @@ export const sendRejectionEmail = async (
   return result;
 };
 
-export const sendRSVPReminderEmail = async (name: string, email: string) => {
-  const rendered = await renderEmailTemplate("rsvp-reminder", name);
+export const sendRSVPReminderEmail = async (name: string, email: string, userId = "") => {
+  const rendered = await renderEmailTemplate("rsvp-reminder", name, userId);
   const result = await sendEmail(email, rendered.subject, rendered.html);
   return result;
 };

@@ -15,9 +15,9 @@ import {
 import { Tailwind } from "@react-email/tailwind";
 import { eventDatesLabel, eventVenue, hackathonYear } from "@/config/site";
 
-type Props = { name: string };
+type Props = { name: string; deadline?: string };
 
-const AcceptanceEmail = ({ name }: Props) => (
+const AcceptanceEmail = ({ name, deadline }: Props) => (
   <Html>
     <Preview>
       [ACTION REQUIRED] Congratulations, you have been accepted to Hack Canada
@@ -211,7 +211,10 @@ const AcceptanceEmail = ({ name }: Props) => (
             >
               To make sure you&apos;re gonna be on our list of super cool
               people, we need you to{" "}
-              <strong>RSVP within 7 days of receiving this email.</strong> We
+              <strong>
+                RSVP {deadline ?? "within 7 days of the day you were accepted"}.
+              </strong>{" "}
+              We
               also have some additional questions to make sure everything is
               perfect for you.
             </Text>

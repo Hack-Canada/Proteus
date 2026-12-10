@@ -1,321 +1,203 @@
 import {
   Body,
-  Button,
   Container,
   Head,
-  Heading,
-  Hr,
   Html,
-  Img,
   Link,
   Preview,
   Section,
   Text,
 } from "@react-email/components";
-import { Tailwind } from "@react-email/tailwind";
-import { eventVenue, hackathonYear, rsvpDeadlineLabel } from "@/config/site";
+import {
+  eventDatesLabel,
+  eventVenue,
+  hackathonYear,
+  portalUrl,
+} from "@/config/site";
 
-type Props = { name: string };
+type Props = { name: string; deadline?: string };
 
-const RSVPReminder = ({ name }: Props) => (
-  <Html>
-    <Preview>
-      🚨 Final RSVP Reminder - Please Respond by Tonight for Hack Canada
-    </Preview>
-    <Tailwind
-      config={{
-        theme: {
-          extend: {
-            colors: {
-              primary: "#1E90FF",
-              primaryDark: "#1565C0",
-              background: "#FFFFFF",
-              backgroundMuted: "#F8FAFC",
-              textPrimary: "#1F2937",
-              textSecondary: "#4B5563",
-              textMuted: "#9CA3AF",
-            },
-          },
-        },
-      }}
-    >
-      <Head />
+const navy = "#043251";
+const ink = "#102b3d";
+const muted = "#6b7f8e";
+const display = "Trebuchet MS, Arial, sans-serif";
+const body = "'Helvetica Neue', Helvetica, Arial, sans-serif";
+
+const paragraph = {
+  color: ink,
+  fontFamily: body,
+  fontSize: "16px",
+  lineHeight: "26px",
+  margin: "0 0 16px",
+};
+
+// Phrase is "by December 16, 2026, 7 days from..." or the no-date fallback.
+function splitDeadline(phrase: string) {
+  const match = /^by (.+), (.+)$/.exec(phrase);
+  if (!match) return null;
+  return { date: match[1], note: match[2] };
+}
+
+const RSVPReminder = ({ name, deadline }: Props) => {
+  const phrase = deadline ?? "within 7 days of the day you were accepted";
+  const when = splitDeadline(phrase);
+
+  return (
+    <Html lang="en">
+      <Head>
+        <meta name="color-scheme" content="light" />
+        <meta name="supported-color-schemes" content="light" />
+        <style>{`@media (max-width: 600px) {
+  .card { border-radius: 0 !important; }
+  .pad { padding-left: 24px !important; padding-right: 24px !important; }
+  .title { font-size: 36px !important; }
+}`}</style>
+      </Head>
+      <Preview>
+        {when
+          ? `RSVP by ${when.date} to keep your Hack Canada spot`
+          : `RSVP ${phrase} to keep your Hack Canada spot`}
+      </Preview>
       <Body
         style={{
-          backgroundColor: "#FEF2F2",
+          backgroundColor: "#e6f1fc",
           margin: 0,
-          padding: 0,
-          fontFamily:
-            '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+          padding: "32px 12px",
         }}
       >
         <Container
-          style={{ maxWidth: "600px", margin: "0 auto", padding: "20px 0" }}
+          className="card"
+          style={{
+            backgroundColor: "#ffffff",
+            borderRadius: "24px",
+            maxWidth: "560px",
+            overflow: "hidden",
+            width: "100%",
+          }}
         >
-          <Img
-            src="https://i.imgur.com/JxmAG2V.jpeg"
-            width="600"
-            alt="Hack Canada Banner"
-            style={{
-              width: "100%",
-              maxWidth: "600px",
-              height: "auto",
-              display: "block",
-              borderRadius: "12px 12px 0 0",
-            }}
-          />
-
-          <Section
-            style={{
-              backgroundColor: "#FFFFFF",
-              borderRadius: "0 0 12px 12px",
-              padding: "40px 32px",
-              boxShadow: "0 4px 6px rgba(0, 0, 0, 0.1)",
-            }}
-          >
-            <Heading
+          <Section className="pad" style={{ padding: "36px 44px 0" }}>
+            <h1
+              className="title"
               style={{
-                color: "#DC2626",
-                fontSize: "28px",
-                fontWeight: "700",
-                margin: "0 0 16px 0",
-                textAlign: "center" as const,
+                color: navy,
+                fontFamily: display,
+                fontSize: "44px",
+                fontWeight: 400,
+                lineHeight: "46px",
+                margin: "0 0 20px",
               }}
             >
-              🚨 Final RSVP Reminder
-            </Heading>
-
-            <Text
-              style={{
-                color: "#4B5563",
-                fontSize: "16px",
-                lineHeight: "26px",
-                margin: "0 0 16px 0",
-              }}
-            >
-              Hi {name},
+              Your spot is still open
+            </h1>
+            <Text style={paragraph}>Hi {name},</Text>
+            <Text style={paragraph}>
+              {when
+                ? "Your spot at Hack Canada is still yours. Confirm it by the date below so we can hold it. If we don't hear from you, we'll offer it to someone on the waitlist."
+                : `Your spot at Hack Canada is still yours. RSVP ${phrase} so we can hold it. If we don't hear from you, we'll offer it to someone on the waitlist.`}
             </Text>
-            <Text
-              style={{
-                color: "#4B5563",
-                fontSize: "16px",
-                lineHeight: "26px",
-                margin: "0 0 16px 0",
-              }}
-            >
-              We noticed you haven&apos;t confirmed your spot for Hack Canada
-              happening tomorrow! We need your immediate response to ensure we
-              can accommodate everyone properly.
-            </Text>
-            <Text
-              style={{
-                color: "#4B5563",
-                fontSize: "16px",
-                lineHeight: "26px",
-                fontWeight: "600",
-                margin: "0 0 24px 0",
-              }}
-            >
-              Please RSVP by tonight ({rsvpDeadlineLabel}) if you
-              would still like to join us for the hackathon. If we don&apos;t
-              hear back from you, we may have to release your spot to someone on
-              the waitlist.
-            </Text>
-
-            <div style={{ textAlign: "center" as const, margin: "24px 0" }}>
-              <Button
-                href="https://app.hackcanada.org/rsvp"
+            {when && (
+              <Section
                 style={{
-                  backgroundColor: "#0A1F44",
-                  color: "#FFFFFF",
-                  fontSize: "16px",
-                  fontWeight: "600",
-                  textDecoration: "none",
-                  display: "inline-block",
-                  padding: "12px 32px",
-                  borderRadius: "8px",
-                  marginRight: "12px",
+                  backgroundColor: "#eef6fe",
+                  borderRadius: "16px",
+                  margin: "8px 0 24px",
+                  padding: "22px 20px",
+                  textAlign: "center" as const,
                 }}
               >
-                RSVP Now
-              </Button>
-              <Button
-                href="https://app.hackcanada.org"
-                style={{
-                  backgroundColor: "#DC2626",
-                  color: "#FFFFFF",
-                  fontSize: "16px",
-                  fontWeight: "600",
-                  textDecoration: "none",
-                  display: "inline-block",
-                  padding: "12px 32px",
-                  borderRadius: "8px",
-                }}
-              >
-                Cancel RSVP
-              </Button>
-            </div>
-
-            <Hr
-              style={{
-                border: "none",
-                borderTop: "1px solid #E5E7EB",
-                margin: "32px 0",
-              }}
-            />
-
-            <Text
-              style={{
-                color: "#4B5563",
-                fontSize: "16px",
-                lineHeight: "26px",
-                margin: "0 0 16px 0",
-              }}
-            >
-              Just a reminder that Hack Canada is happening tomorrow at{" "}
-              {eventVenue}. Check-ins start at 4:00 PM!
+                <Text
+                  style={{
+                    color: navy,
+                    fontFamily: display,
+                    fontSize: "28px",
+                    lineHeight: "32px",
+                    margin: 0,
+                  }}
+                >
+                  {when.date}
+                </Text>
+                <Text
+                  style={{
+                    color: ink,
+                    fontFamily: body,
+                    fontSize: "14px",
+                    lineHeight: "20px",
+                    margin: "8px 0 0",
+                  }}
+                >
+                  {when.note}
+                </Text>
+              </Section>
+            )}
+            <Text style={paragraph}>
+              Hack Canada is {eventDatesLabel} at the {eventVenue}.
             </Text>
-
-            <Text
+            <Link
+              href={`${portalUrl}/rsvp`}
               style={{
-                color: "#4B5563",
+                backgroundColor: navy,
+                borderRadius: "999px",
+                color: "#ffffff",
+                display: "inline-block",
+                fontFamily: body,
                 fontSize: "16px",
-                lineHeight: "26px",
-                margin: "0 0 16px 0",
+                fontWeight: 600,
+                margin: "8px 0 0",
+                padding: "15px 30px",
+                textDecoration: "none",
               }}
             >
-              If you have decided not to attend Hack Canada, please use the
-              Cancel RSVP button above to let us know before {rsvpDeadlineLabel}.
-              This will help us offer your spot to someone on our
-              waitlist who is eager to participate.
-            </Text>
-
-            <Text
-              style={{
-                color: "#4B5563",
-                fontSize: "16px",
-                lineHeight: "26px",
-                margin: "0 0 16px 0",
-              }}
-            >
-              If you have any questions or issues, please reach out to us
-              immediately at{" "}
+              RSVP now
+            </Link>
+            <Text style={{ ...paragraph, margin: "24px 0 0" }}>
+              Can&apos;t come?{" "}
               <Link
-                href="mailto:hi@hackcanada.org"
-                style={{ color: "#1F2937", textDecoration: "underline" }}
+                href={portalUrl}
+                style={{ color: navy, textDecoration: "underline" }}
               >
+                Release your spot
+              </Link>{" "}
+              from your dashboard so someone on the waitlist can take it.
+            </Text>
+            <Text style={{ ...paragraph, margin: "32px 0 0" }}>
+              See you soon,
+              <br />
+              <span
+                style={{ color: navy, fontFamily: display, fontSize: "22px" }}
+              >
+                The Hack Canada team
+              </span>
+            </Text>
+          </Section>
+          <Section className="pad" style={{ padding: "32px 44px" }}>
+            <Text
+              style={{
+                borderTop: "1px solid #e4edf5",
+                color: muted,
+                fontFamily: body,
+                fontSize: "12px",
+                lineHeight: "20px",
+                margin: 0,
+                paddingTop: "20px",
+              }}
+            >
+              You&apos;re getting this because you were accepted to Hack Canada{" "}
+              {hackathonYear} and haven&apos;t RSVP&apos;d. This address
+              doesn&apos;t receive replies, so write to{" "}
+              <Link href="mailto:hi@hackcanada.org" style={{ color: muted }}>
                 hi@hackcanada.org
+              </Link>{" "}
+              if you need us.
+              <br />
+              <Link href="https://hackcanada.org" style={{ color: muted }}>
+                hackcanada.org
               </Link>
             </Text>
-
-            <Text
-              style={{
-                color: "#4B5563",
-                fontSize: "16px",
-                lineHeight: "26px",
-                margin: "28px 0 4px 0",
-              }}
-            >
-              Best regards,
-            </Text>
-            <Text
-              style={{
-                color: "#DC2626",
-                fontSize: "16px",
-                fontWeight: "600",
-                margin: "0",
-              }}
-            >
-              The Hack Canada Team
-            </Text>
-
-            <Hr
-              style={{
-                border: "none",
-                borderTop: "1px solid #E5E7EB",
-                margin: "32px 0",
-              }}
-            />
-
-            <div style={{ textAlign: "center" as const }}>
-              <div style={{ marginBottom: "8px" }}>
-                <Link
-                  href="https://hackcanada.org"
-                  target="_blank"
-                  style={{
-                    color: "#9CA3AF",
-                    fontSize: "12px",
-                    textDecoration: "none",
-                    margin: "0 6px",
-                  }}
-                >
-                  Website
-                </Link>
-                <span style={{ color: "#D1D5DB" }}>·</span>
-                <Link
-                  href="https://app.hackcanada.org"
-                  target="_blank"
-                  style={{
-                    color: "#9CA3AF",
-                    fontSize: "12px",
-                    textDecoration: "none",
-                    margin: "0 6px",
-                  }}
-                >
-                  Dashboard
-                </Link>
-                <span style={{ color: "#D1D5DB" }}>·</span>
-                <Link
-                  href="https://discord.gg/YpYeJPvUvU"
-                  target="_blank"
-                  style={{
-                    color: "#9CA3AF",
-                    fontSize: "12px",
-                    textDecoration: "none",
-                    margin: "0 6px",
-                  }}
-                >
-                  Discord
-                </Link>
-                <span style={{ color: "#D1D5DB" }}>·</span>
-                <Link
-                  href="mailto:hi@hackcanada.org"
-                  style={{
-                    color: "#9CA3AF",
-                    fontSize: "12px",
-                    textDecoration: "none",
-                    margin: "0 6px",
-                  }}
-                >
-                  Contact
-                </Link>
-              </div>
-              <Text
-                style={{
-                  color: "#9CA3AF",
-                  fontSize: "12px",
-                  lineHeight: "18px",
-                  margin: "4px 0 0 0",
-                }}
-              >
-                © {hackathonYear} Hack Canada. All rights reserved.
-              </Text>
-            </div>
           </Section>
-
-          <div
-            style={{
-              height: "4px",
-              background:
-                "linear-gradient(90deg, #FCA5A5, #F87171, #EF4444, #DC2626)",
-              borderRadius: "0 0 12px 12px",
-              marginTop: "-4px",
-            }}
-          />
         </Container>
       </Body>
-    </Tailwind>
-  </Html>
-);
+    </Html>
+  );
+};
 
 export default RSVPReminder;

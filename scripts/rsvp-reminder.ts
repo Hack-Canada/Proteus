@@ -37,6 +37,7 @@ const sendRSVPReminders = async () => {
         await sendRSVPReminderEmail(
           user.name.split(" ")[0] || "Hacker",
           user.email,
+          user.id,
         );
         console.log(`✅ Sent reminder to ${user.email}`);
         successCount++;

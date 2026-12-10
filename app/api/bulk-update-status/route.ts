@@ -108,12 +108,12 @@ export async function POST(
     const emailGate = wantsEmail ? await canSendEmail() : null;
 
     if (wantsEmail && emailGate?.ok) {
-      const sendEmail =
-        status === "accepted" ? sendAcceptanceEmail : sendRejectionEmail;
-
       for (const user of eligibleUsers) {
         try {
-          const response = await sendEmail(user.name.split(" ")[0], user.email);
+          const response =
+            status === "accepted"
+              ? await sendAcceptanceEmail(user.name.split(" ")[0], user.email, user.id)
+              : await sendRejectionEmail(user.name.split(" ")[0], user.email);
           if (response.error) {
             failCount++;
             continue;
