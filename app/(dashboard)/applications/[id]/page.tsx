@@ -11,6 +11,8 @@ import {
   getApplicationWithUserById,
   getApplicationReviews,
 } from "@/data/applications";
+import { getApplicationActivity } from "@/data/application-activity";
+import ApplicationActivity from "@/components/ApplicationActivity";
 import { redirect } from "next/navigation";
 import ApplicationActions from "@/components/ApplicationActions";
 import { isAdmin } from "@/lib/utils";
@@ -44,9 +46,17 @@ const HackerPage = async (
   const { hackerApplication: hacker, user: hackerUser } =
     userWithHackerApplication;
 
-  const [reviews, team] = await Promise.all([
+  const [reviews, team, activity] = await Promise.all([
     getApplicationReviews(hacker.id),
     hacker ? getTeamForUser(hacker.userId) : Promise.resolve(null),
+    getApplicationActivity({
+      userId: hacker.userId,
+      applicationId: hacker.id,
+      applicantName:
+        `${hacker.firstName || ""} ${hacker.lastName || ""}`.trim() ||
+        "Applicant",
+      createdAt: hacker.createdAt,
+    }),
   ]);
   const ownReview = reviews?.find(
     (review) => review.reviewerId === currentUser.id,
@@ -129,6 +139,7 @@ const HackerPage = async (
                 status={hackerUser.applicationStatus as ApplicationStatus}
                 emailSent={hackerUser.decisionEmailSent === true}
               />
+              <ApplicationActivity events={activity} />
             </div>
           </>
         ) : (
