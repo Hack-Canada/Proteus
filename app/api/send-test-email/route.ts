@@ -56,13 +56,6 @@ const renderTemplate = async (
 export async function POST(
   req: NextRequest,
 ): Promise<NextResponse<ApiResponse>> {
-  if (process.env.NODE_ENV !== "development") {
-    return NextResponse.json(
-      { success: false, message: "Not found." },
-      { status: 404 },
-    );
-  }
-
   try {
     const currentUser = await getCurrentUser();
 
