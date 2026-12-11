@@ -6,6 +6,7 @@ import { getCurrentUser } from "@/auth";
 import HackerPieChart from "@/components/Charts/HackerPieChart";
 import LevelOfStudyData from "@/components/Charts/LevelOfStudy/LevelOfStudyData";
 import ApplicationTypeData from "@/components/Charts/ApplicationType/ApplicationTypeData";
+import ReviewCoverage from "@/components/Charts/ReviewCoverage";
 import ReviewPipelineStats from "@/components/Charts/ReviewPipeline/ReviewPipelineStats";
 import ReviewerAnalytics from "@/components/Charts/ReviewerAnalytics";
 import SchoolData from "@/components/Charts/School/SchoolData";
@@ -19,7 +20,6 @@ import {
   applicationReviews,
 } from "@/lib/db/schema";
 import { and, count, eq, sql, isNotNull } from "drizzle-orm";
-import { REVIEWS_PER_APP } from "@/lib/constants";
 import { getFunnel, getTeamStats, getTopCountries, getTravelStats } from "@/data/stats";
 import { trackLabel } from "@/config/apply";
 import { redirect } from "next/navigation";
@@ -44,7 +44,6 @@ const StatisticsPage = async () => {
     trackBreakdown,
     ratingBySchool,
     levelVsAcceptance,
-    reviewCoverage,
     reviewProgressData,
     ratingHistogramData,
     [reviewSpeedData],
@@ -115,14 +114,6 @@ const StatisticsPage = async () => {
       )
       .groupBy(hackerApplications.levelOfStudy)
       .orderBy(sql`COUNT(${hackerApplications.userId}) DESC`),
-    db
-      .select({
-        total: sql<number>`COUNT(${hackerApplications.id})`,
-        reviewed: sql<number>`COUNT(CASE WHEN ${hackerApplications.reviewCount} >= ${REVIEWS_PER_APP} THEN 1 END)`,
-        unreviewed: sql<number>`COUNT(CASE WHEN ${hackerApplications.reviewCount} < ${REVIEWS_PER_APP} THEN 1 END)`,
-      })
-      .from(hackerApplications)
-      .where(eq(hackerApplications.submissionStatus, "submitted")),
     // Review progress distribution (how many apps have 0, 1, 2, ... 5 reviews)
     db
       .select({
@@ -191,11 +182,6 @@ const StatisticsPage = async () => {
   ];
 
   const topSchool = topSchools[0];
-  const coverage = reviewCoverage[0];
-  const coveragePct =
-    coverage && coverage.total > 0
-      ? ((coverage.reviewed / coverage.total) * 100).toFixed(1)
-      : "0";
   const rsvpRateVal = funnel.rsvpRate.toFixed(1);
   const checkInRateVal = funnel.checkInRate.toFixed(1);
 
@@ -214,34 +200,7 @@ const StatisticsPage = async () => {
             Insights
           </p>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {/* Review Coverage */}
-            <div className="rounded-lg border p-5">
-              <p className="mb-2 text-sm font-semibold text-foreground">
-                Review Coverage
-              </p>
-              {coverage && (
-                <>
-                  <div className="mb-2 flex items-baseline gap-2">
-                    <span className="text-2xl font-bold text-foreground">
-                      {coveragePct}%
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      of submitted apps have {REVIEWS_PER_APP} reviews
-                    </span>
-                  </div>
-                  <div className="mb-3 h-2 overflow-hidden rounded-full bg-muted">
-                    <div
-                      className="h-full rounded-full bg-primary"
-                      style={{ width: `${coveragePct}%` }}
-                    />
-                  </div>
-                  <div className="flex justify-between text-xs text-muted-foreground">
-                    <span>{coverage.reviewed} complete</span>
-                    <span>{coverage.unreviewed} still short</span>
-                  </div>
-                </>
-              )}
-            </div>
+            <ReviewCoverage progress={reviewProgressData} />
 
             {/* RSVP Conversion */}
             <div className="rounded-lg border p-5">

@@ -59,7 +59,13 @@ type Props = {
 const TShirtPieChart = ({ data }: Props) => {
   const [listView, setListView] = useState(false);
 
-  const sortedData = [...data].sort((a, b) => b.count - a.count);
+  const sortedData = data
+    .map((row) => ({
+      tShirtSize: row.tShirtSize,
+      count: Number(row.count) || 0,
+    }))
+    .sort((a, b) => b.count - a.count);
+  const total = sortedData.reduce((sum, row) => sum + row.count, 0);
   const chartData = sortedData.map((d, i) => ({
     ...d,
     color: colors[i % colors.length],
@@ -95,7 +101,9 @@ const TShirtPieChart = ({ data }: Props) => {
         </button>
       </div>
 
-      {listView ? (
+      {total === 0 ? (
+        <p className="py-16 text-center text-sm text-muted-foreground">No RSVPs yet</p>
+      ) : listView ? (
         <div className="max-h-[300px] overflow-y-auto">
           <div className="flex flex-col divide-y-2">
             {sortedData.map(({ tShirtSize, count }) => (
@@ -112,18 +120,20 @@ const TShirtPieChart = ({ data }: Props) => {
       ) : (
         <ChartContainer
           config={chartConfig}
-          className="mx-auto aspect-square max-h-[300px]"
+          className="mx-auto h-[280px] w-full !aspect-auto"
         >
-          <PieChart margin={{ top: 10, right: 10, bottom: 10, left: 10 }}>
+          <PieChart margin={{ top: 8, right: 8, bottom: 8, left: 8 }}>
             <ChartTooltip content={<ChartTooltipContent hideLabel />} />
             <Pie
               data={chartData}
               dataKey="count"
               nameKey="tShirtSize"
               outerRadius={80}
-              innerRadius={30}
+              innerRadius={36}
               paddingAngle={2}
-              label={({ percent }) => `${(percent * 100).toFixed(0)}%`}
+              label={({ percent }) =>
+                percent ? `${(percent * 100).toFixed(0)}%` : ""
+              }
               labelLine={false}
             >
               {chartData.map((entry, index) => (

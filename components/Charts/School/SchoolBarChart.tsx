@@ -28,9 +28,13 @@ type Props = {
 export function SchoolBarChart({ data }: Props) {
   const [listView, setListView] = useState(false);
 
-  const sortedData = [...data]
-    .sort((a, b) => b.applicants - a.applicants)
-    .slice(0, 25);
+  // COUNT comes back as a string. Recharts then picks the axis max lexicographically,
+  // so a count of "9" outranks "150" and every real bar clips to full width.
+  const rows = data.map((row) => ({
+    school: row.school,
+    applicants: Number(row.applicants) || 0,
+  }));
+  const sortedData = [...rows].sort((a, b) => b.applicants - a.applicants).slice(0, 25);
 
   const chartHeight = Math.max(300, sortedData.length * 32);
 
@@ -67,7 +71,7 @@ export function SchoolBarChart({ data }: Props) {
       {listView ? (
         <div className="mt-4 max-h-[500px] overflow-y-auto md:mt-8">
           <div className="flex flex-col divide-y-2">
-            {[...data].sort((a, b) => b.applicants - a.applicants).map(({ school, applicants }) => (
+            {[...rows].sort((a, b) => b.applicants - a.applicants).map(({ school, applicants }) => (
               <div
                 key={school}
                 className="flex justify-between gap-x-2.5 py-2 max-sm:text-sm"

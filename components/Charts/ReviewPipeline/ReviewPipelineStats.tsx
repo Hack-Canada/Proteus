@@ -75,8 +75,8 @@ export default function ReviewPipelineStats({
   }));
 
   const fullRatingHistogram = Array.from({ length: 11 }, (_, i) => {
-    const found = ratingHistogram.find((r) => r.rating === i);
-    return { rating: i, count: found?.count ?? 0 };
+    const found = ratingHistogram.find((r) => Number(r.rating) === i);
+    return { rating: i, count: Number(found?.count) || 0 };
   });
 
   const highAgreement = reviewerAgreement.filter((r) => r.spread <= 2).length;
@@ -165,7 +165,7 @@ export default function ReviewPipelineStats({
                 tickLine={false}
                 axisLine={false}
                 fontSize={11}
-                width={30}
+                width={40}
                 allowDecimals={false}
               />
               <ChartTooltip

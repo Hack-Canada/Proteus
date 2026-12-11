@@ -28,7 +28,12 @@ type Props = {
 export default function LevelOfStudyBarChart({ data }: Props) {
   const [listView, setListView] = useState(false);
 
-  const sortedData = [...data].sort((a, b) => b.applicants - a.applicants);
+  const sortedData = data
+    .map((row) => ({
+      level: row.level,
+      applicants: Number(row.applicants) || 0,
+    }))
+    .sort((a, b) => b.applicants - a.applicants);
 
   return (
     <>
@@ -99,7 +104,7 @@ export default function LevelOfStudyBarChart({ data }: Props) {
                 tickLine={false}
                 axisLine={false}
                 fontSize={12}
-                width={45}
+                width={56}
                 allowDecimals={false}
               />
               <ChartTooltip
