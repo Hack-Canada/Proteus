@@ -44,7 +44,8 @@ export default async function ReviewApplicationsPage() {
           END)`,
         finishedReviews: sql<number>`
           COUNT(DISTINCT CASE
-            WHEN ${hackerApplications.reviewCount} = ${REVIEWS_PER_APP}
+            WHEN ${hackerApplications.reviewCount} >= ${REVIEWS_PER_APP}
+            AND ${hackerApplications.submissionStatus} = 'submitted'
             THEN ${hackerApplications.id}
           END)`,
       })
