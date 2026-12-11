@@ -224,6 +224,16 @@ export async function DELETE(
       );
     }
 
+    if (existingCampaign.source === "cron") {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Automated cron campaigns cannot be deleted",
+        },
+        { status: 400 },
+      );
+    }
+
     if (
       existingCampaign.status === "sending" ||
       existingCampaign.status === "completed"

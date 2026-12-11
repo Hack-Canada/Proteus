@@ -66,7 +66,8 @@ type Campaign = {
   sentCount: number;
   failedCount: number;
   status: string;
-  createdById: string;
+  source: string;
+  createdById: string | null;
   approvedById: string | null;
   approvedAt: string | null;
   sentAt: string | null;
@@ -201,13 +202,6 @@ export function CampaignDetail({ campaignId, currentUserId, onBack }: Props) {
     return EMAIL_TEMPLATES.find((t) => t.id === templateId)?.name || templateId;
   };
 
-  const formatDate = (dateString: string | null) => {
-    if (!dateString) return "N/A";
-    return new Date(dateString).toLocaleString("en-US", {
-      timeZone: "America/Toronto",
-    });
-  };
-
   const canApprove =
     campaign?.status === "pending_approval" &&
     campaign?.createdById !== currentUserId;
@@ -274,7 +268,9 @@ export function CampaignDetail({ campaignId, currentUserId, onBack }: Props) {
                 Created By
               </p>
               <p className="font-medium">
-                {campaign.createdBy?.name || "Unknown"}
+                {campaign.source === "cron"
+                  ? "Automated Cron"
+                  : campaign.createdBy?.name || "Unknown"}
               </p>
               <p className="text-xs text-muted-foreground">
                 {formatDate(campaign.createdAt)}
@@ -283,15 +279,21 @@ export function CampaignDetail({ campaignId, currentUserId, onBack }: Props) {
 
             <div className="space-y-1">
               <p className="text-sm font-medium text-muted-foreground">
-                Approved By
+                {campaign.source === "cron" ? "How" : "Approved By"}
               </p>
-              <p className="font-medium">
-                {campaign.approvedBy?.name || "Pending"}
-              </p>
-              {campaign.approvedAt && (
-                <p className="text-xs text-muted-foreground">
-                  {formatDate(campaign.approvedAt)}
-                </p>
+              {campaign.source === "cron" ? (
+                <CronRunFacts filter={campaign.audienceFilter} />
+              ) : (
+                <>
+                  <p className="font-medium">
+                    {campaign.approvedBy?.name || "Pending"}
+                  </p>
+                  {campaign.approvedAt && (
+                    <p className="text-xs text-muted-foreground">
+                      {formatDate(campaign.approvedAt)}
+                    </p>
+                  )}
+                </>
               )}
             </div>
 
@@ -497,6 +499,62 @@ export function CampaignDetail({ campaignId, currentUserId, onBack }: Props) {
       </Dialog>
     </div>
   );
+}
+
+function formatDate(dateString: string | null) {
+  if (!dateString) return "N/A";
+  return new Date(dateString).toLocaleString("en-US", {
+    timeZone: "America/Toronto",
+  });
+}
+
+function CronRunFacts({ filter }: { filter: string }) {
+  const run = readCronRun(filter);
+  return (
+    <>
+      <p className="font-medium">Vercel cron, daily 9:00 AM Toronto</p>
+      <p className="text-xs text-muted-foreground">
+        {run?.executionId ? `Run ${run.executionId}` : "Automated"}
+        {run?.scheduledAt ? ` · scheduled ${formatDate(run.scheduledAt)}` : ""}
+      </p>
+      <p className="text-xs text-muted-foreground">
+        Due {run?.due ?? "—"}
+        {typeof run?.skipped === "number" ? `, skipped ${run.skipped}` : ""}
+        {typeof run?.unattempted === "number"
+          ? `, not attempted ${run.unattempted}`
+          : ""}
+      </p>
+      {run?.continued ? (
+        <p className="text-xs text-muted-foreground">
+          Another run was started for people still left.
+        </p>
+      ) : null}
+      {run?.chainCapped ? (
+        <p className="text-xs text-muted-foreground">
+          Follow-up cap reached. The next morning continues anyone still unsent.
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+function readCronRun(raw: string) {
+  try {
+    const data = JSON.parse(raw) as {
+      kind?: string;
+      executionId?: string;
+      scheduledAt?: string;
+      due?: number;
+      skipped?: number;
+      unattempted?: number;
+      continued?: boolean;
+      chainCapped?: boolean;
+    };
+    if (data.kind !== "cron") return null;
+    return data;
+  } catch {
+    return null;
+  }
 }
 
 function StatusBadge({ status }: { status: string }) {

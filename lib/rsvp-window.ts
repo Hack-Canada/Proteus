@@ -2,7 +2,7 @@ export const RSVP_WINDOW_DAYS = 7;
 
 const TORONTO = "America/Toronto";
 
-function torontoDate(date: Date) {
+export function torontoDate(date: Date) {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: TORONTO,
     year: "numeric",
@@ -19,6 +19,18 @@ function torontoDayIndex(date: Date) {
 /** Days left in the RSVP window. 7 on the Toronto day they were accepted, 0 on the deadline day. */
 export function rsvpDaysLeft(acceptedAt: Date, now = new Date()) {
   return torontoDayIndex(acceptedAt) + RSVP_WINDOW_DAYS - torontoDayIndex(now);
+}
+
+/** First send is the morning with 2 days left. Later mornings catch anyone a run did not finish. */
+export function rsvpReminderDue(
+  acceptedAt: Date,
+  reminderSentAt: Date | null,
+  now = new Date(),
+) {
+  const left = rsvpDaysLeft(acceptedAt, now);
+  if (left < 0 || left > 2) return false;
+  if (reminderSentAt && reminderSentAt >= acceptedAt) return false;
+  return true;
 }
 
 /** Last Toronto day the daily reminder schedule may send. */
@@ -56,6 +68,19 @@ function selfCheck() {
   }
   const twoDaysLeft = new Date("2026-12-14T17:00:00.000Z");
   if (rsvpDaysLeft(accepted, twoDaysLeft) !== 2) throw new Error("rsvp reminder day");
+  if (!rsvpReminderDue(accepted, null, twoDaysLeft)) throw new Error("rsvp reminder due");
+  if (rsvpReminderDue(accepted, twoDaysLeft, twoDaysLeft)) {
+    throw new Error("rsvp reminder already sent");
+  }
+  if (!rsvpReminderDue(accepted, null, new Date("2026-12-16T17:00:00.000Z"))) {
+    throw new Error("rsvp reminder catch-up");
+  }
+  if (rsvpReminderDue(accepted, null, new Date("2026-12-13T17:00:00.000Z"))) {
+    throw new Error("rsvp reminder too early");
+  }
+  if (rsvpReminderDue(accepted, null, new Date("2026-12-17T17:00:00.000Z"))) {
+    throw new Error("rsvp reminder after deadline");
+  }
   if (!rsvpReminderScheduleOpen(new Date("2027-01-01T04:00:00.000Z"))) {
     throw new Error("rsvp reminder closed on Dec 31");
   }

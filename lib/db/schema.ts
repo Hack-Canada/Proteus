@@ -500,9 +500,11 @@ export const emailCampaigns = pgTable("emailCampaign", {
   sentCount: integer("sentCount").notNull().default(0),
   failedCount: integer("failedCount").notNull().default(0),
   status: text("status").notNull().default("draft"),
-  createdById: text("createdById")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
+  // "admin" for a person, "cron" for the RSVP reminder schedule.
+  source: text("source").notNull().default("admin"),
+  createdById: text("createdById").references(() => users.id, {
+    onDelete: "cascade",
+  }),
   approvedById: text("approvedById").references(() => users.id, {
     onDelete: "set null",
   }),

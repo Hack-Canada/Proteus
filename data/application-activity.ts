@@ -152,6 +152,7 @@ export async function getApplicationActivity(input: {
           status: emailCampaignRecipients.status,
           sentAt: emailCampaignRecipients.sentAt,
           subject: emailCampaigns.subject,
+          source: emailCampaigns.source,
           actorId: emailCampaigns.createdById,
           actorName: users.name,
         })
@@ -160,7 +161,7 @@ export async function getApplicationActivity(input: {
           emailCampaigns,
           eq(emailCampaigns.id, emailCampaignRecipients.campaignId),
         )
-        .innerJoin(users, eq(users.id, emailCampaigns.createdById))
+        .leftJoin(users, eq(users.id, emailCampaigns.createdById))
         .where(
           and(
             eq(emailCampaignRecipients.userId, userId),
@@ -215,7 +216,8 @@ export async function getApplicationActivity(input: {
             ? `Email failed: ${shortSubject(email.subject)}`
             : `Email sent: ${shortSubject(email.subject)}`,
         actorId: email.actorId,
-        actorName: actorName(email.actorName),
+        actorName:
+          email.source === "cron" ? "Automated Cron" : actorName(email.actorName),
       });
     }
 

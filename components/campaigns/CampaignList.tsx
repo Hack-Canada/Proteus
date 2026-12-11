@@ -49,7 +49,8 @@ type Campaign = {
   sentCount: number;
   failedCount: number;
   status: string;
-  createdById: string;
+  source: string;
+  createdById: string | null;
   approvedById: string | null;
   approvedAt: string | null;
   sentAt: string | null;
@@ -99,6 +100,14 @@ const STATUS_CONFIG: Record<
     color: "text-red-700 bg-red-100 dark:text-red-400 dark:bg-red-950",
   },
 };
+
+function senderName(campaign: {
+  source: string;
+  createdBy: { name: string } | null;
+}) {
+  if (campaign.source === "cron") return "Automated Cron";
+  return campaign.createdBy?.name || "Unknown";
+}
 
 type Props = {
   currentUserId: string;
@@ -243,9 +252,7 @@ export function CampaignList({ currentUserId, onViewCampaign }: Props) {
                     </TableCell>
                     <TableCell>{getTemplateName(campaign.templateId)}</TableCell>
                     <TableCell>{campaign.totalRecipients}</TableCell>
-                    <TableCell>
-                      {campaign.createdBy?.name || "Unknown"}
-                    </TableCell>
+                    <TableCell>{senderName(campaign)}</TableCell>
                     <TableCell>{formatDate(campaign.createdAt)}</TableCell>
                     <TableCell className="text-right">
                       <Button
@@ -279,6 +286,7 @@ export function CampaignList({ currentUserId, onViewCampaign }: Props) {
                 <TableHead>Status</TableHead>
                 <TableHead>Subject</TableHead>
                 <TableHead>Template</TableHead>
+                <TableHead>Sent by</TableHead>
                 <TableHead>Progress</TableHead>
                 <TableHead>Created</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
@@ -307,6 +315,7 @@ export function CampaignList({ currentUserId, onViewCampaign }: Props) {
                       {campaign.subject}
                     </TableCell>
                     <TableCell>{getTemplateName(campaign.templateId)}</TableCell>
+                    <TableCell>{senderName(campaign)}</TableCell>
                     <TableCell>
                       {campaign.status === "completed" ||
                       campaign.status === "sending" ||
