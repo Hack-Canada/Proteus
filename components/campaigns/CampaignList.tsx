@@ -43,6 +43,7 @@ import {
 
 type Campaign = {
   id: string;
+  name: string | null;
   templateId: string;
   subject: string;
   totalRecipients: number;
@@ -236,7 +237,7 @@ export function CampaignList({ currentUserId, onViewCampaign }: Props) {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Subject</TableHead>
+                  <TableHead>Title</TableHead>
                   <TableHead>Template</TableHead>
                   <TableHead>Recipients</TableHead>
                   <TableHead>Created By</TableHead>
@@ -247,8 +248,15 @@ export function CampaignList({ currentUserId, onViewCampaign }: Props) {
               <TableBody>
                 {pendingApprovalCampaigns.map((campaign) => (
                   <TableRow key={campaign.id}>
-                    <TableCell className="max-w-[200px] truncate font-medium">
-                      {campaign.subject}
+                    <TableCell className="max-w-[240px]">
+                      <p className="truncate font-medium">
+                        {campaign.name?.trim() || campaign.subject}
+                      </p>
+                      {campaign.name?.trim() ? (
+                        <p className="truncate text-xs text-muted-foreground">
+                          {campaign.subject}
+                        </p>
+                      ) : null}
                     </TableCell>
                     <TableCell>{getTemplateName(campaign.templateId)}</TableCell>
                     <TableCell>{campaign.totalRecipients}</TableCell>
@@ -284,7 +292,7 @@ export function CampaignList({ currentUserId, onViewCampaign }: Props) {
             <TableHeader>
               <TableRow>
                 <TableHead>Status</TableHead>
-                <TableHead>Subject</TableHead>
+                <TableHead>Title</TableHead>
                 <TableHead>Template</TableHead>
                 <TableHead>Sent by</TableHead>
                 <TableHead>Progress</TableHead>
@@ -311,8 +319,15 @@ export function CampaignList({ currentUserId, onViewCampaign }: Props) {
                         {statusConfig.label}
                       </span>
                     </TableCell>
-                    <TableCell className="max-w-[200px] truncate font-medium">
-                      {campaign.subject}
+                    <TableCell className="max-w-[240px]">
+                      <p className="truncate font-medium">
+                        {campaign.name?.trim() || campaign.subject}
+                      </p>
+                      {campaign.name?.trim() ? (
+                        <p className="truncate text-xs text-muted-foreground">
+                          {campaign.subject}
+                        </p>
+                      ) : null}
                     </TableCell>
                     <TableCell>{getTemplateName(campaign.templateId)}</TableCell>
                     <TableCell>{senderName(campaign)}</TableCell>

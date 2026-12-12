@@ -18,6 +18,7 @@ export type AudienceFilterInput = z.infer<typeof audienceFilterSchema>;
 
 export const campaignCreateSchema = z.object({
   templateId: z.string().min(1, "Template is required"),
+  name: z.string().trim().min(1, "Title is required").max(120),
   subject: z.string().min(1, "Subject is required"),
   customHtml: z.string().nullable().optional(),
   audienceFilter: audienceFilterSchema,
@@ -211,6 +212,12 @@ function assertDecisionEmailTemplate() {
   if (templateMarksDecisionEmailSent("onboarding")) {
     throw new Error("onboarding is not a decision email");
   }
+  const missingTitle = campaignCreateSchema.safeParse({
+    templateId: "acceptance",
+    subject: "Hi",
+    audienceFilter: {},
+  });
+  if (missingTitle.success) throw new Error("campaign title required");
 }
 
 assertDecisionEmailTemplate();

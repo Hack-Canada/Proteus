@@ -88,7 +88,7 @@ export async function POST(
       );
     }
 
-    const { templateId, subject, customHtml, audienceFilter } = validation.data;
+    const { templateId, name, subject, customHtml, audienceFilter } = validation.data;
 
     const matchingUsers = await queryUsersWithFilter(audienceFilter);
 
@@ -103,6 +103,7 @@ export async function POST(
     }
 
     const campaign = await createCampaign({
+      name,
       templateId,
       subject,
       customHtml: customHtml ?? null,
@@ -128,13 +129,14 @@ export async function POST(
       entityType: "email_campaign",
       entityId: campaign.id,
       newValue: {
+        name,
         templateId,
         subject,
         totalRecipients: matchingUsers.length,
         audienceFilter,
       },
       metadata: {
-        description: `${user.name || user.email} created email campaign "${subject.slice(0, 50)}${subject.length > 50 ? "..." : ""}" with ${matchingUsers.length} recipients`,
+        description: `${user.name || user.email} created email campaign "${name}" with ${matchingUsers.length} recipients`,
       },
     });
 

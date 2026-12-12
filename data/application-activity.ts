@@ -44,6 +44,15 @@ function shortSubject(subject: string) {
   return text.length > 80 ? `${text.slice(0, 77)}...` : text;
 }
 
+export function emailActivityLabel(
+  status: string,
+  title: string | null,
+  subject: string,
+) {
+  const label = title?.trim() || shortSubject(subject);
+  return status === "failed" ? `Email failed: ${label}` : `Email sent: ${label}`;
+}
+
 export function summarizeAudit(log: AuditBits): string {
   const read = readValueDiff(log.previousValue, log.newValue);
   const meta = readMeta(log.metadata);
@@ -79,6 +88,15 @@ function selfCheck() {
     "Ada's application was accepted by Sam. No decision email sent."
   ) {
     throw new Error(`activity summary self-check failed: ${summary}`);
+  }
+  if (
+    emailActivityLabel("sent", "First acceptance email", "Hello") !==
+    "Email sent: First acceptance email"
+  ) {
+    throw new Error("activity email title");
+  }
+  if (emailActivityLabel("failed", "  ", "Hello there") !== "Email failed: Hello there") {
+    throw new Error("activity email subject fallback");
   }
 }
 
@@ -151,6 +169,7 @@ export async function getApplicationActivity(input: {
           id: emailCampaignRecipients.id,
           status: emailCampaignRecipients.status,
           sentAt: emailCampaignRecipients.sentAt,
+          title: emailCampaigns.name,
           subject: emailCampaigns.subject,
           source: emailCampaigns.source,
           actorId: emailCampaigns.createdById,
@@ -211,10 +230,7 @@ export async function getApplicationActivity(input: {
       events.push({
         id: email.id,
         at: when,
-        summary:
-          email.status === "failed"
-            ? `Email failed: ${shortSubject(email.subject)}`
-            : `Email sent: ${shortSubject(email.subject)}`,
+        summary: emailActivityLabel(email.status, email.title, email.subject),
         actorId: email.actorId,
         actorName:
           email.source === "cron" ? "Automated Cron" : actorName(email.actorName),

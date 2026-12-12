@@ -21,6 +21,16 @@ export function rsvpDaysLeft(acceptedAt: Date, now = new Date()) {
   return torontoDayIndex(acceptedAt) + RSVP_WINDOW_DAYS - torontoDayIndex(now);
 }
 
+/** First acceptance email starts the clock. A later resend does not. */
+export function rsvpClockOnAcceptanceSend(input: {
+  decisionEmailSent: boolean | null;
+  hasRsvp: boolean;
+  now?: Date;
+}) {
+  if (input.hasRsvp || input.decisionEmailSent === true) return null;
+  return input.now ?? new Date();
+}
+
 /** First send is the morning with 2 days left. Later mornings catch anyone a run did not finish. */
 export function rsvpReminderDue(
   acceptedAt: Date,
@@ -86,6 +96,33 @@ function selfCheck() {
   }
   if (rsvpReminderScheduleOpen(new Date("2027-01-01T05:30:00.000Z"))) {
     throw new Error("rsvp reminder open after Dec 31");
+  }
+  const clockNow = new Date("2026-12-11T17:00:00.000Z");
+  const started = rsvpClockOnAcceptanceSend({
+    decisionEmailSent: false,
+    hasRsvp: false,
+    now: clockNow,
+  });
+  if (started?.getTime() !== clockNow.getTime()) {
+    throw new Error("rsvp clock starts on first email");
+  }
+  if (
+    rsvpClockOnAcceptanceSend({
+      decisionEmailSent: true,
+      hasRsvp: false,
+      now: clockNow,
+    })
+  ) {
+    throw new Error("rsvp clock stays on resend");
+  }
+  if (
+    rsvpClockOnAcceptanceSend({
+      decisionEmailSent: null,
+      hasRsvp: true,
+      now: clockNow,
+    })
+  ) {
+    throw new Error("rsvp clock stays after rsvp");
   }
 }
 

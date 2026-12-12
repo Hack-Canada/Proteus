@@ -492,6 +492,8 @@ export const emailCampaigns = pgTable("emailCampaign", {
   id: text("id")
     .primaryKey()
     .$defaultFn(() => crypto.randomUUID()),
+  // Internal label. Recipients see subject, not this.
+  name: text("name").default(""),
   templateId: text("templateId").notNull(),
   subject: text("subject").notNull(),
   customHtml: text("customHtml"),

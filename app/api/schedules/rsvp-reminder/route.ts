@@ -144,6 +144,7 @@ export const POST = handleSchedule(async (metadata) => {
     if (!campaignId) {
       try {
         const campaign = await createCampaign({
+          name: `RSVP reminder, 2 days left (${torontoDate(new Date())})`,
           templateId: "rsvp-reminder",
           subject: SUBJECT,
           customHtml: null,

@@ -68,7 +68,7 @@ export function CampaignComposer({ initialPreset }: Props) {
   const router = useRouter();
   const seededAudience = initialPreset ? filterFromPreset(initialPreset) : null;
   const [currentStep, setCurrentStep] = useState<WizardStep>(
-    seededAudience ? "audience" : "template",
+    seededAudience ? "compose" : "template",
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSendingTest, setIsSendingTest] = useState(false);
@@ -78,6 +78,7 @@ export function CampaignComposer({ initialPreset }: Props) {
     seededAudience?.preset === "accepted-not-emailed" ? "acceptance" : null,
   );
   const [liveSubjects, setLiveSubjects] = useState<Record<string, string>>({});
+  const [title, setTitle] = useState("");
   const [subject, setSubject] = useState("");
   const [customContent, setCustomContent] = useState("");
   const [audienceFilter, setAudienceFilter] = useState<AudienceFilterInput>(
@@ -252,6 +253,7 @@ export function CampaignComposer({ initialPreset }: Props) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           templateId: selectedTemplate,
+          name: title.trim(),
           subject,
           customHtml: selectedTemplate === "custom" ? customContent : null,
           audienceFilter,
@@ -297,6 +299,7 @@ export function CampaignComposer({ initialPreset }: Props) {
         return !!selectedTemplate;
       case "compose":
         return (
+          !!title.trim() &&
           !!subject &&
           (selectedTemplate !== "custom" || customContent.trim().length > 0)
         );
@@ -305,7 +308,7 @@ export function CampaignComposer({ initialPreset }: Props) {
       case "preview":
         return true;
       case "review":
-        return true;
+        return !!title.trim();
       default:
         return false;
     }
@@ -422,6 +425,19 @@ export function CampaignComposer({ initialPreset }: Props) {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="campaign-title">Title</Label>
+                <Input
+                  id="campaign-title"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="What is this campaign for?"
+                  maxLength={120}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Internal only. Recipients see the subject line, not this title.
+                </p>
+              </div>
               <div className="space-y-2">
                 <Label htmlFor="subject">Subject Line</Label>
                 <Input
@@ -590,6 +606,13 @@ export function CampaignComposer({ initialPreset }: Props) {
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="grid gap-4 md:grid-cols-2">
+                <div className="space-y-1 md:col-span-2">
+                  <p className="text-sm font-medium text-muted-foreground">
+                    Title
+                  </p>
+                  <p className="font-medium">{title.trim()}</p>
+                </div>
+
                 <div className="space-y-1">
                   <p className="text-sm font-medium text-muted-foreground">
                     Template

@@ -18,6 +18,7 @@ import { sendEmail } from "@/lib/ses";
 import { renderEmailTemplate } from "@/lib/emails/stored-templates";
 import { applyEmailTokens } from "@/lib/emails/template-tokens";
 import { templateMarksDecisionEmailSent } from "@/lib/validations/campaign";
+import { rsvpClockOnAcceptanceSend } from "@/lib/rsvp-window";
 
 export const maxDuration = 60;
 
@@ -56,6 +57,29 @@ async function renderTemplate(
 
 function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/** Moves acceptedAt to the send time for a first acceptance email. Undefined when the clock stays put. */
+async function startAcceptanceClock(userId: string, now: Date) {
+  const [row] = await db
+    .select({
+      acceptedAt: users.acceptedAt,
+      decisionEmailSent: users.decisionEmailSent,
+      rsvpAt: users.rsvpAt,
+      applicationStatus: users.applicationStatus,
+    })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+  if (!row || row.applicationStatus !== "accepted") return undefined;
+  const start = rsvpClockOnAcceptanceSend({
+    decisionEmailSent: row.decisionEmailSent,
+    hasRsvp: row.rsvpAt != null,
+    now,
+  });
+  if (!start) return undefined;
+  await db.update(users).set({ acceptedAt: start }).where(eq(users.id, userId));
+  return row.acceptedAt;
 }
 
 export async function POST(
@@ -174,7 +198,15 @@ export async function POST(
         break;
       }
 
+      let previousAcceptedAt: Date | null | undefined;
+      let sentOk = false;
       try {
+        if (campaign.templateId === "acceptance") {
+          previousAcceptedAt = await startAcceptanceClock(
+            recipient.userId,
+            new Date(),
+          );
+        }
         const html = await renderTemplate(
           campaign.templateId,
           recipient.name,
@@ -193,6 +225,7 @@ export async function POST(
           await updateRecipientStatus(recipient.id, "failed", result.error);
           batchFailed++;
         } else {
+          sentOk = true;
           await updateRecipientStatus(recipient.id, "sent");
           if (templateMarksDecisionEmailSent(campaign.templateId)) {
             await db
@@ -217,6 +250,12 @@ export async function POST(
           error instanceof Error ? error.message : "Unknown error";
         await updateRecipientStatus(recipient.id, "failed", errorMessage);
         batchFailed++;
+      }
+      if (previousAcceptedAt !== undefined && !sentOk) {
+        await db
+          .update(users)
+          .set({ acceptedAt: previousAcceptedAt })
+          .where(eq(users.id, recipient.userId));
       }
 
       if (Date.now() - batchStartTime >= TIME_LIMIT_MS) {

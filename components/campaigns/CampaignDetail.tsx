@@ -58,6 +58,7 @@ type Recipient = {
 
 type Campaign = {
   id: string;
+  name: string | null;
   templateId: string;
   subject: string;
   customHtml: string | null;
@@ -252,10 +253,11 @@ export function CampaignDetail({ campaignId, currentUserId, onBack }: Props) {
             <div>
               <CardTitle className="flex items-center gap-2">
                 <Mail className="h-5 w-5" />
-                {campaign.subject}
+                {campaign.name?.trim() || campaign.subject}
               </CardTitle>
               <CardDescription>
                 {getTemplateName(campaign.templateId)} Template
+                {campaign.name?.trim() ? ` · ${campaign.subject}` : ""}
               </CardDescription>
             </div>
             <StatusBadge status={campaign.status} />
