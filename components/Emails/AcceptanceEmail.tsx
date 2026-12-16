@@ -212,7 +212,7 @@ const AcceptanceEmail = ({ name, deadline }: Props) => (
               To make sure you&apos;re gonna be on our list of super cool
               people, we need you to{" "}
               <strong>
-                RSVP {deadline ?? "within 7 days of the day you were accepted"}.
+                RSVP {deadline ?? "within 10 days of the day you were accepted"}.
               </strong>{" "}
               We
               also have some additional questions to make sure everything is

@@ -31,7 +31,7 @@ const paragraph = {
   margin: "0 0 16px",
 };
 
-// Phrase is "by December 16, 2026, 7 days from..." or the no-date fallback.
+// Phrase is "by December 19, 2026, 10 days from..." or the no-date fallback.
 function splitDeadline(phrase: string) {
   const match = /^by (.+), (.+)$/.exec(phrase);
   if (!match) return null;
@@ -39,7 +39,7 @@ function splitDeadline(phrase: string) {
 }
 
 const RSVPReminder = ({ name, deadline }: Props) => {
-  const phrase = deadline ?? "within 7 days of the day you were accepted";
+  const phrase = deadline ?? "within 10 days of the day you were accepted";
   const when = splitDeadline(phrase);
 
   return (

@@ -111,7 +111,7 @@ export async function getApplicationActivity(input: {
   const { userId, applicationId, applicantName, createdAt } = input;
 
   try {
-    const [logs, reviews, emails, rsvpRow] = await Promise.all([
+    const [logs, reviews, emails, rsvpRow, userRow] = await Promise.all([
       db
         .select({
           id: auditLogs.id,
@@ -192,6 +192,11 @@ export async function getApplicationActivity(input: {
         .from(rsvp)
         .where(eq(rsvp.userId, userId))
         .limit(1),
+      db
+        .select({ cancelledAt: users.cancelledAt })
+        .from(users)
+        .where(eq(users.id, userId))
+        .limit(1),
     ]);
 
     const events: ApplicationActivityEvent[] = [
@@ -243,6 +248,17 @@ export async function getApplicationActivity(input: {
         id: `rsvp-${userId}`,
         at: rsvpAt,
         summary: "Submitted RSVP",
+        actorId: userId,
+        actorName: actorName(applicantName),
+      });
+    }
+
+    const cancelledAt = userRow[0]?.cancelledAt;
+    if (cancelledAt) {
+      events.push({
+        id: `cancelled-${userId}`,
+        at: cancelledAt,
+        summary: "Cancelled RSVP",
         actorId: userId,
         actorName: actorName(applicantName),
       });

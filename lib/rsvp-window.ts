@@ -1,4 +1,4 @@
-export const RSVP_WINDOW_DAYS = 7;
+export const RSVP_WINDOW_DAYS = 10;
 
 const TORONTO = "America/Toronto";
 
@@ -16,7 +16,7 @@ function torontoDayIndex(date: Date) {
   return Date.UTC(year, month - 1, day) / 86_400_000;
 }
 
-/** Days left in the RSVP window. 7 on the Toronto day they were accepted, 0 on the deadline day. */
+/** Days left in the RSVP window. RSVP_WINDOW_DAYS on the Toronto day they were accepted, 0 on the deadline day. */
 export function rsvpDaysLeft(acceptedAt: Date, now = new Date()) {
   return torontoDayIndex(acceptedAt) + RSVP_WINDOW_DAYS - torontoDayIndex(now);
 }
@@ -65,30 +65,30 @@ export function formatRsvpDeadline(acceptedAt: Date) {
 
 /** Phrase that follows the word "RSVP" in email copy. */
 export function rsvpDeadlinePhrase(acceptedAt: Date | null) {
-  if (!acceptedAt) return "within 7 days of the day you were accepted";
-  return `by ${formatRsvpDeadline(acceptedAt)}, 7 days from the day you were accepted`;
+  if (!acceptedAt) return `within ${RSVP_WINDOW_DAYS} days of the day you were accepted`;
+  return `by ${formatRsvpDeadline(acceptedAt)}, ${RSVP_WINDOW_DAYS} days from the day you were accepted`;
 }
 
 function selfCheck() {
   const accepted = new Date("2026-12-09T20:00:00.000Z");
   const phrase = rsvpDeadlinePhrase(accepted);
-  if (!phrase.includes("December 16")) throw new Error("rsvp email deadline");
-  if (rsvpDeadlinePhrase(null) !== "within 7 days of the day you were accepted") {
+  if (!phrase.includes("December 19")) throw new Error("rsvp email deadline");
+  if (rsvpDeadlinePhrase(null) !== "within 10 days of the day you were accepted") {
     throw new Error("rsvp email fallback");
   }
-  const twoDaysLeft = new Date("2026-12-14T17:00:00.000Z");
+  const twoDaysLeft = new Date("2026-12-17T17:00:00.000Z");
   if (rsvpDaysLeft(accepted, twoDaysLeft) !== 2) throw new Error("rsvp reminder day");
   if (!rsvpReminderDue(accepted, null, twoDaysLeft)) throw new Error("rsvp reminder due");
   if (rsvpReminderDue(accepted, twoDaysLeft, twoDaysLeft)) {
     throw new Error("rsvp reminder already sent");
   }
-  if (!rsvpReminderDue(accepted, null, new Date("2026-12-16T17:00:00.000Z"))) {
+  if (!rsvpReminderDue(accepted, null, new Date("2026-12-19T17:00:00.000Z"))) {
     throw new Error("rsvp reminder catch-up");
   }
-  if (rsvpReminderDue(accepted, null, new Date("2026-12-13T17:00:00.000Z"))) {
+  if (rsvpReminderDue(accepted, null, new Date("2026-12-16T17:00:00.000Z"))) {
     throw new Error("rsvp reminder too early");
   }
-  if (rsvpReminderDue(accepted, null, new Date("2026-12-17T17:00:00.000Z"))) {
+  if (rsvpReminderDue(accepted, null, new Date("2026-12-20T17:00:00.000Z"))) {
     throw new Error("rsvp reminder after deadline");
   }
   if (!rsvpReminderScheduleOpen(new Date("2027-01-01T04:00:00.000Z"))) {
