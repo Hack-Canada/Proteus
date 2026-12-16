@@ -20,9 +20,10 @@ const bulkUpdateSchema = z.object({
   userIds: z.array(z.string()).min(1).max(100),
   status: z.enum(["accepted", "rejected", "waitlisted"]),
   decisionSessionId: z.string().uuid().optional(),
-  decisionOrigin: z.enum(["criteria", "selection"]).optional(),
+  decisionOrigin: z.enum(["criteria", "selection", "team"]).optional(),
   criteriaSummary: z.string().max(500).optional(),
   sessionComplete: z.boolean().optional(),
+  allowRejected: z.boolean().optional(),
 });
 
 export async function POST(
@@ -48,10 +49,24 @@ export async function POST(
       });
     }
 
-    const { userIds, status, decisionSessionId, decisionOrigin, criteriaSummary } =
-      validatedFields.data;
+    const {
+      userIds,
+      status,
+      decisionSessionId,
+      decisionOrigin,
+      criteriaSummary,
+      allowRejected,
+    } = validatedFields.data;
     const sessionComplete = validatedFields.data.sessionComplete !== false;
 
+    const statusEligible = or(
+      inArray(users.applicationStatus, ["pending", "waitlisted"]),
+      and(
+        inArray(users.applicationStatus, ["accepted", "rejected"]),
+        or(eq(users.decisionEmailSent, false), isNull(users.decisionEmailSent)),
+      ),
+      ...(allowRejected ? [eq(users.applicationStatus, "rejected")] : []),
+    );
     const eligibleUsers = await db
       .select({
         id: users.id,
@@ -60,18 +75,7 @@ export async function POST(
         applicationStatus: users.applicationStatus,
       })
       .from(users)
-      .where(
-        and(
-          inArray(users.id, userIds),
-          or(
-            inArray(users.applicationStatus, ["pending", "waitlisted"]),
-            and(
-              inArray(users.applicationStatus, ["accepted", "rejected"]),
-              or(eq(users.decisionEmailSent, false), isNull(users.decisionEmailSent)),
-            ),
-          ),
-        ),
-      );
+      .where(and(inArray(users.id, userIds), statusEligible));
 
     if (eligibleUsers.length === 0) {
       if (

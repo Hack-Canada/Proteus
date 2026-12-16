@@ -43,6 +43,9 @@ interface CriteriaConfirmDialogProps {
     rejected: number;
     waitlisted: number;
   };
+  decisionOrigin?: "criteria" | "selection" | "team";
+  allowRejected?: boolean;
+  formatSuccess?: (updated: number, failed: number) => string;
   onSuccess?: () => void;
 }
 
@@ -58,6 +61,9 @@ export default function CriteriaConfirmDialog({
   actionLabel,
   currentCounts,
   projectedCounts,
+  decisionOrigin = "criteria",
+  allowRejected = false,
+  formatSuccess,
   onSuccess,
 }: CriteriaConfirmDialogProps) {
   const router = useRouter();
@@ -96,8 +102,9 @@ export default function CriteriaConfirmDialog({
             userIds: batch,
             status: targetAction,
             decisionSessionId,
-            decisionOrigin: "criteria",
+            decisionOrigin,
             criteriaSummary,
+            allowRejected,
             sessionComplete: i === batches.length - 1,
           }),
         });
@@ -113,7 +120,9 @@ export default function CriteriaConfirmDialog({
 
       if (totalSuccess > 0) {
         toast.success(
-          `Successfully ${targetAction} ${totalSuccess} application(s).${totalFail > 0 ? ` ${totalFail} failed.` : ""}`
+          formatSuccess
+            ? formatSuccess(totalSuccess, totalFail)
+            : `Successfully ${targetAction} ${totalSuccess} application(s).${totalFail > 0 ? ` ${totalFail} failed.` : ""}`,
         );
         router.refresh();
         onSuccess?.();

@@ -16,6 +16,7 @@ import ApplicationStatusModal from "@/components/ApplicationStatusModal";
 import { ApplicationStatusModalTrigger } from "@/components/search/ApplicationStatusModalTrigger";
 import BulkActions from "./BulkActions";
 import CriteriaBulkAction from "./CriteriaBulkAction";
+import TeamDecisionsPanel from "./TeamDecisionsPanel";
 import Link from "next/link";
 import { ExternalLink, RefreshCw, AlertCircle, CheckCircle2, Clock, UserCheck, UserX, Users } from "lucide-react";
 import { formatDate } from "@/lib/utils";
@@ -178,6 +179,11 @@ export default function AdminApplicationList({
 
       {/* Criteria-Based Bulk Action Panel */}
       <CriteriaBulkAction
+        statusCounts={statusCounts}
+        onSuccess={() => router.refresh()}
+      />
+
+      <TeamDecisionsPanel
         statusCounts={statusCounts}
         onSuccess={() => router.refresh()}
       />
