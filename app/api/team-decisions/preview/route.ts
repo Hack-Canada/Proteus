@@ -122,6 +122,7 @@ export async function POST(
 
   return NextResponse.json({
     success: true,
+    message: "Team decisions loaded.",
     data: { cutoff: parsed.data.cutoff, teams: teamsOut, totals },
   });
 }
