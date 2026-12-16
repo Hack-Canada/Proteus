@@ -14,7 +14,8 @@ export {
   TARGET_AVG,
   MIN_REVIEWS_THRESHOLD,
   MIN_REVIEW_VALUE_THRESHOLD,
-  ZSCORE_THRESHOLD,
+  SHRINKAGE_K,
+  MIN_REVIEWER_SD,
 } from "@/lib/normalization/config";
 
 // CLI-specific constants

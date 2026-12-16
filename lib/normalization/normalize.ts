@@ -4,7 +4,8 @@ import { sql } from "drizzle-orm";
 import {
   TARGET_AVG,
   MIN_REVIEWS_THRESHOLD,
-  ZSCORE_THRESHOLD,
+  SHRINKAGE_K,
+  MIN_REVIEWER_SD,
 } from "./config";
 
 export interface ReviewerStats {
@@ -12,9 +13,8 @@ export interface ReviewerStats {
   avgRating: number;
   stdDev: number;
   reviewCount: number;
-  zScore: number;
-  reliabilityWeight: number;
-  adjustment: number;
+  shrunkMean: number;
+  shrunkSd: number;
 }
 
 export interface NormalizationResult {
@@ -46,7 +46,6 @@ export async function getReviewerStats(): Promise<{
     })
     .from(applicationReviews)
     .groupBy(applicationReviews.reviewerId)
-    .having(sql`COUNT(${applicationReviews.id}) >= ${MIN_REVIEWS_THRESHOLD}`)
     .execute();
 
   // Calculate global statistics
@@ -58,10 +57,36 @@ export async function getReviewerStats(): Promise<{
     .from(applicationReviews)
     .execute();
 
-  const globalAvg = globalStats[0]?.avgRating || TARGET_AVG;
-  const globalStdDev = globalStats[0]?.stdDev || 1;
+  const globalAvg = Number(globalStats[0]?.avgRating) || TARGET_AVG;
+  const globalStdDev = Number(globalStats[0]?.stdDev) || 1;
 
   return { reviewerStats, globalAvg, globalStdDev };
+}
+
+export function shrunkReviewerStats(
+  avgRating: number,
+  stdDev: number,
+  reviewCount: number,
+  globalAvg: number,
+  globalStdDev: number,
+): { mean: number; sd: number } {
+  const n = reviewCount;
+  const gsd = globalStdDev || 1;
+  const mean = (n * avgRating + SHRINKAGE_K * globalAvg) / (n + SHRINKAGE_K);
+  const sd = Math.max(
+    MIN_REVIEWER_SD,
+    (n * stdDev + SHRINKAGE_K * gsd) / (n + SHRINKAGE_K),
+  );
+  return { mean, sd };
+}
+
+export function adjustRating(
+  rating: number,
+  reviewer: { mean: number; sd: number },
+  globalStdDev: number,
+): number {
+  const z = (rating - reviewer.mean) / reviewer.sd;
+  return Math.min(10, Math.max(0, TARGET_AVG + z * (globalStdDev || 1)));
 }
 
 export function calculateReviewerAdjustments(
@@ -72,28 +97,26 @@ export function calculateReviewerAdjustments(
     reviewCount: number;
   }>,
   globalAvg: number,
-  globalStdDev: number
+  globalStdDev: number,
 ): ReviewerStats[] {
   return reviewerStats.map((reviewer) => {
-    // Calculate z-score for reviewer's average
-    const zScore = (reviewer.avgRating - globalAvg) / (globalStdDev || 1);
-
-    // Calculate reliability weight based on review count and consistency
-    const reliabilityWeight = Math.min(
-      1.0,
-      (reviewer.reviewCount / MIN_REVIEWS_THRESHOLD) *
-        (1 / (1 + Math.abs(zScore)))
+    const avgRating = Number(reviewer.avgRating);
+    const stdDev = Number(reviewer.stdDev);
+    const reviewCount = Number(reviewer.reviewCount);
+    const { mean, sd } = shrunkReviewerStats(
+      avgRating,
+      stdDev,
+      reviewCount,
+      globalAvg,
+      globalStdDev,
     );
-
-    // Calculate adjusted rating transformation
-    const baseAdjustment = TARGET_AVG - reviewer.avgRating;
-    const adjustment = baseAdjustment * reliabilityWeight;
-
     return {
-      ...reviewer,
-      zScore,
-      reliabilityWeight,
-      adjustment,
+      reviewerId: reviewer.reviewerId,
+      avgRating,
+      stdDev,
+      reviewCount,
+      shrunkMean: mean,
+      shrunkSd: sd,
     };
   });
 }
@@ -106,36 +129,26 @@ export async function normalizeRatings(): Promise<NormalizationResult> {
     globalStdDev
   );
 
-  // Batch update all reviewer ratings in a single statement using VALUES + join
+  // ponytail: adjusted_rating is an integer column, so each review rounds by up to 0.5.
   if (processedStats.length > 0) {
+    const gsd = Number(globalStdDev) || 1;
     const valuesList = processedStats
-      .map(
-        (r) =>
-          `('${r.reviewerId}', ${r.avgRating}::numeric, ${r.stdDev}::numeric, ${r.adjustment}::numeric)`
-      )
+      .map((r) => {
+        const id = r.reviewerId.replace(/'/g, "''");
+        return `('${id}', ${r.shrunkMean}::numeric, ${r.shrunkSd}::numeric)`;
+      })
       .join(", ");
 
     await db.execute(sql.raw(`
       UPDATE "applicationReview" ar
       SET adjusted_rating = ROUND(
         LEAST(10::numeric, GREATEST(0::numeric,
-          CASE
-            WHEN ABS((ar.rating::numeric - rv.avg_rating) / NULLIF(rv.std_dev, 0)) > ${ZSCORE_THRESHOLD}::numeric
-            THEN rv.avg_rating
-            ELSE ar.rating::numeric + rv.adjustment
-          END
+          ${TARGET_AVG}::numeric + (ar.rating::numeric - rv.mean) / rv.sd * ${gsd}::numeric
         ))::numeric, 2)
-      FROM (VALUES ${valuesList}) AS rv(reviewer_id, avg_rating, std_dev, adjustment)
+      FROM (VALUES ${valuesList}) AS rv(reviewer_id, mean, sd)
       WHERE ar."reviewerId" = rv.reviewer_id
     `));
   }
-
-  // Handle reviews without normalized ratings (reviewers below threshold)
-  await db.execute(sql`
-    UPDATE "applicationReview"
-    SET adjusted_rating = rating
-    WHERE adjusted_rating IS NULL
-  `);
 
   // Update normalizedAvgRating in hackerApplications (keep averageRating as raw)
   const updateResult = await db.execute(sql`

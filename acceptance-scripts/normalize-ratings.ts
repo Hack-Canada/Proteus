@@ -10,7 +10,7 @@ export async function normalizeRatings(): Promise<void> {
 
   for (const reviewer of result.reviewerStats) {
     console.log(
-      `Reviewer ${reviewer.reviewerId}: Avg=${reviewer.avgRating}, Reviews=${reviewer.reviewCount}, Adjustment=${reviewer.adjustment.toFixed(2)}`
+      `Reviewer ${reviewer.reviewerId}: Avg=${reviewer.avgRating}, Reviews=${reviewer.reviewCount}, Shrunk mean=${reviewer.shrunkMean.toFixed(2)}, Shrunk sd=${reviewer.shrunkSd.toFixed(2)}`
     );
   }
 

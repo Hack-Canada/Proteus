@@ -130,7 +130,10 @@ export default async function AdminApplicationsPage(
             case "averageRating":
               return [dir(hackerApplications.averageRating)];
             case "normalizedAvgRating":
-              return [dir(hackerApplications.normalizedAvgRating)];
+              return [
+                dir(hackerApplications.normalizedAvgRating),
+                desc(hackerApplications.reviewCount),
+              ];
             case "confidence":
               return [
                 sortOrder === "asc"
