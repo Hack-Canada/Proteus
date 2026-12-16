@@ -28,6 +28,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { EMAIL_TEMPLATES } from "@/lib/validations/campaign";
+import { SortableHead, useSortedRows } from "@/components/ui/column-sort";
 import {
   Clock,
   CheckCircle2,
@@ -190,6 +191,28 @@ export function CampaignList({ currentUserId, onViewCampaign }: Props) {
   const otherCampaigns = campaigns.filter(
     (c) => !(c.status === "pending_approval" && c.createdById !== currentUserId),
   );
+  const campaignValue = (campaign: Campaign, key: string) => {
+    switch (key) {
+      case "title":
+        return campaign.name?.trim() || campaign.subject;
+      case "template":
+        return getTemplateName(campaign.templateId);
+      case "recipients":
+        return campaign.totalRecipients;
+      case "by":
+        return senderName(campaign);
+      case "created":
+        return new Date(campaign.createdAt);
+      case "status":
+        return campaign.status;
+      case "progress":
+        return campaign.sentCount;
+      default:
+        return null;
+    }
+  };
+  const pendingSort = useSortedRows(pendingApprovalCampaigns, campaignValue);
+  const allSort = useSortedRows(otherCampaigns, campaignValue);
 
   if (isLoading) {
     return (
@@ -237,16 +260,16 @@ export function CampaignList({ currentUserId, onViewCampaign }: Props) {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Title</TableHead>
-                  <TableHead>Template</TableHead>
-                  <TableHead>Recipients</TableHead>
-                  <TableHead>Created By</TableHead>
-                  <TableHead>Created</TableHead>
+                  <SortableHead label="Title" column="title" sort={pendingSort.sort} onSort={pendingSort.toggle} />
+                  <SortableHead label="Template" column="template" sort={pendingSort.sort} onSort={pendingSort.toggle} />
+                  <SortableHead label="Recipients" column="recipients" sort={pendingSort.sort} onSort={pendingSort.toggle} />
+                  <SortableHead label="Created By" column="by" sort={pendingSort.sort} onSort={pendingSort.toggle} />
+                  <SortableHead label="Created" column="created" sort={pendingSort.sort} onSort={pendingSort.toggle} />
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {pendingApprovalCampaigns.map((campaign) => (
+                {pendingSort.rows.map((campaign) => (
                   <TableRow key={campaign.id}>
                     <TableCell className="max-w-[240px]">
                       <p className="truncate font-medium">
@@ -291,17 +314,17 @@ export function CampaignList({ currentUserId, onViewCampaign }: Props) {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Status</TableHead>
-                <TableHead>Title</TableHead>
-                <TableHead>Template</TableHead>
-                <TableHead>Sent by</TableHead>
-                <TableHead>Progress</TableHead>
-                <TableHead>Created</TableHead>
+                <SortableHead label="Status" column="status" sort={allSort.sort} onSort={allSort.toggle} />
+                <SortableHead label="Title" column="title" sort={allSort.sort} onSort={allSort.toggle} />
+                <SortableHead label="Template" column="template" sort={allSort.sort} onSort={allSort.toggle} />
+                <SortableHead label="Sent by" column="by" sort={allSort.sort} onSort={allSort.toggle} />
+                <SortableHead label="Progress" column="progress" sort={allSort.sort} onSort={allSort.toggle} />
+                <SortableHead label="Created" column="created" sort={allSort.sort} onSort={allSort.toggle} />
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {otherCampaigns.map((campaign) => {
+              {allSort.rows.map((campaign) => {
                 const statusConfig = STATUS_CONFIG[campaign.status] || {
                   label: campaign.status,
                   icon: Clock,

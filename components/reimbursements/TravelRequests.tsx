@@ -14,6 +14,7 @@ import {
 import type { TravelRow } from "@/data/reimbursements";
 import PriorYearMark from "@/components/PriorYearMark";
 import { DISTANCE_BANDS, cad, formatKm } from "@/lib/travel";
+import { SortableHead, useSortedRows } from "@/components/ui/column-sort";
 
 type Filters = {
   team: string;
@@ -116,7 +117,34 @@ function matches(row: TravelRow, filters: Filters) {
 
 export default function TravelRequests({ rows }: { rows: TravelRow[] }) {
   const [filters, setFilters] = useState<Filters>(EMPTY);
-  const shown = useMemo(() => rows.filter((row) => matches(row, filters)), [rows, filters]);
+  const filtered = useMemo(() => rows.filter((row) => matches(row, filters)), [rows, filters]);
+  const sorted = useSortedRows(filtered, (row, key) => {
+    switch (key) {
+      case "name":
+        return row.name;
+      case "team":
+        return row.teamName;
+      case "from":
+        return row.place?.label ?? row.travelFrom;
+      case "distance":
+        return row.place?.km ?? null;
+      case "requested":
+        return row.requested;
+      case "decision":
+        return row.decision ?? "pending";
+      case "approved":
+        return row.approvedAmount;
+      case "application":
+        return row.applicationStatus;
+      case "rsvp":
+        return row.rsvp;
+      case "checkin":
+        return row.checkedIn;
+      default:
+        return null;
+    }
+  });
+  const shown = sorted.rows;
   const active = Object.values(filters).some((value) => value !== "all");
 
   return (
@@ -168,16 +196,16 @@ export default function TravelRequests({ rows }: { rows: TravelRow[] }) {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>Team</TableHead>
-              <TableHead>From</TableHead>
-              <TableHead>Distance</TableHead>
-              <TableHead>Requested</TableHead>
-              <TableHead>Decision</TableHead>
-              <TableHead>Approved</TableHead>
-              <TableHead>Application</TableHead>
-              <TableHead>RSVP</TableHead>
-              <TableHead>Check-in</TableHead>
+              <SortableHead label="Name" column="name" sort={sorted.sort} onSort={sorted.toggle} />
+              <SortableHead label="Team" column="team" sort={sorted.sort} onSort={sorted.toggle} />
+              <SortableHead label="From" column="from" sort={sorted.sort} onSort={sorted.toggle} />
+              <SortableHead label="Distance" column="distance" sort={sorted.sort} onSort={sorted.toggle} />
+              <SortableHead label="Requested" column="requested" sort={sorted.sort} onSort={sorted.toggle} />
+              <SortableHead label="Decision" column="decision" sort={sorted.sort} onSort={sorted.toggle} />
+              <SortableHead label="Approved" column="approved" sort={sorted.sort} onSort={sorted.toggle} />
+              <SortableHead label="Application" column="application" sort={sorted.sort} onSort={sorted.toggle} />
+              <SortableHead label="RSVP" column="rsvp" sort={sorted.sort} onSort={sorted.toggle} />
+              <SortableHead label="Check-in" column="checkin" sort={sorted.sort} onSort={sorted.toggle} />
               <TableHead />
             </TableRow>
           </TableHeader>

@@ -4,10 +4,10 @@ import {
   Table,
   TableBody,
   TableCell,
-  TableHead,
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { ServerSortHead } from "@/components/ui/column-sort";
 import { formatDate } from "@/lib/utils";
 import type { RsvpSelect } from "@/lib/db/schema";
 
@@ -36,14 +36,14 @@ const RsvpTable = ({ rsvps }: Props) => {
       <Table>
         <TableHeader>
           <TableRow className="bg-muted/50">
-            <TableHead>Name</TableHead>
-            <TableHead>Email</TableHead>
-            <TableHead>T-Shirt</TableHead>
-            <TableHead>Dietary Restrictions</TableHead>
-            <TableHead>Emergency Contact</TableHead>
-            <TableHead>Emergency Phone</TableHead>
-            <TableHead>Media Consent</TableHead>
-            <TableHead>RSVP Date</TableHead>
+            <ServerSortHead column="name" label="Name" />
+            <ServerSortHead column="email" label="Email" />
+            <ServerSortHead column="tshirt" label="T-Shirt" />
+            <ServerSortHead column="diet" label="Dietary Restrictions" />
+            <ServerSortHead column="emergency" label="Emergency Contact" />
+            <ServerSortHead column="phone" label="Emergency Phone" />
+            <ServerSortHead column="media" label="Media Consent" />
+            <ServerSortHead column="createdAt" label="RSVP Date" defaultColumn="createdAt" />
           </TableRow>
         </TableHeader>
         <TableBody>

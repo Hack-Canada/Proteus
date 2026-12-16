@@ -1,7 +1,7 @@
 import { RESULTS_PER_PAGE } from "@/lib/constants";
 import { db } from "@/lib/db";
 import { rsvp, users } from "@/lib/db/schema";
-import { and, count, desc, eq, ilike, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, sql } from "drizzle-orm";
 import { emailVerifiedWhere } from "@/lib/email-verified";
 
 export type RsvpListFilters = {
@@ -32,9 +32,35 @@ export function rsvpWhere(filters?: RsvpListFilters) {
   return conditions.length > 0 ? and(...conditions) : undefined;
 }
 
+function rsvpOrder(sort?: string, order?: "asc" | "desc") {
+  const dir = order === "asc" ? asc : desc;
+  switch (sort) {
+    case "name":
+      return dir(users.name);
+    case "email":
+      return dir(users.email);
+    case "tshirt":
+      return dir(rsvp.tshirtSize);
+    case "diet":
+      return dir(rsvp.dietaryRestrictions);
+    case "emergency":
+      return dir(rsvp.emergencyContactName);
+    case "phone":
+      return dir(rsvp.emergencyContactPhoneNumber);
+    case "media":
+      return dir(rsvp.mediaConsent);
+    case "createdAt":
+      return dir(rsvp.createdAt);
+    default:
+      return desc(rsvp.createdAt);
+  }
+}
+
 export const getRsvps = async (
   offsetAmt: number,
   filters?: RsvpListFilters,
+  sort?: string,
+  order?: "asc" | "desc",
 ) => {
   try {
 
@@ -50,7 +76,7 @@ export const getRsvps = async (
       .where(rsvpWhere(filters))
       .limit(RESULTS_PER_PAGE)
       .offset(offsetAmt)
-      .orderBy(desc(rsvp.createdAt));
+      .orderBy(rsvpOrder(sort, order));
   } catch (error) {
     console.log("Error fetching RSVPs", error);
     return [];

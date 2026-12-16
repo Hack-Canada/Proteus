@@ -46,6 +46,8 @@ const ApplicationsPage = async (props: ApplicationsPageProps) => {
   const status = getParamAsString(searchParams["status"]) || "all";
   const decisionEmail = getParamAsString(searchParams["decisionEmail"]) || "all";
   const travel = getParamAsString(searchParams["travel"]) || "all";
+  const sort = getParamAsString(searchParams["sort"]);
+  const sortOrder = searchParams["order"] === "desc" ? "desc" : "asc";
 
   const params = new URLSearchParams();
   params.append("firstName", firstName);
@@ -56,6 +58,10 @@ const ApplicationsPage = async (props: ApplicationsPageProps) => {
   params.append("status", status);
   params.append("decisionEmail", decisionEmail);
   params.append("travel", travel);
+  if (sort) {
+    params.append("sort", sort);
+    params.append("order", sortOrder);
+  }
 
   const start = (Number(page) - 1) * Number(perPage);
 
@@ -80,6 +86,8 @@ const ApplicationsPage = async (props: ApplicationsPageProps) => {
       decisionEmail,
       travel,
       start,
+      sort,
+      sort ? sortOrder : undefined,
     ),
   ]);
 

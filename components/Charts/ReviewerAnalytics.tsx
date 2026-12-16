@@ -10,6 +10,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
+import { SortableHead, useSortedRows } from "@/components/ui/column-sort";
 import { ArrowDown, ArrowUp, Minus, Users, TrendingDown, TrendingUp, Handshake } from "lucide-react";
 
 interface ReviewerData {
@@ -55,6 +56,26 @@ export default function ReviewerAnalytics({
   avgBias,
   agreementRate,
 }: ReviewerAnalyticsProps) {
+  const sorted = useSortedRows(reviewers, (reviewer, key) => {
+    switch (key) {
+      case "name":
+        return reviewer.reviewerName;
+      case "reviews":
+        return reviewer.reviewCount;
+      case "raw":
+        return reviewer.rawAvgRating;
+      case "bias":
+        return reviewer.bias;
+      case "std":
+        return reviewer.stdDev;
+      case "shift":
+        return reviewer.normalizedShift;
+      case "reliability":
+        return reviewer.reliabilityScore;
+      default:
+        return null;
+    }
+  });
   return (
     <div className="space-y-6">
       {/* Summary Cards */}
@@ -139,17 +160,17 @@ export default function ReviewerAnalytics({
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Reviewer</TableHead>
-                    <TableHead className="text-center">Reviews</TableHead>
-                    <TableHead className="text-center">Raw Avg</TableHead>
-                    <TableHead className="text-center">Bias</TableHead>
-                    <TableHead className="text-center">Std Dev</TableHead>
-                    <TableHead className="text-center">Norm. Shift</TableHead>
-                    <TableHead className="text-center">Reliability</TableHead>
+                    <SortableHead label="Reviewer" column="name" sort={sorted.sort} onSort={sorted.toggle} />
+                    <SortableHead label="Reviews" column="reviews" sort={sorted.sort} onSort={sorted.toggle} className="text-center" />
+                    <SortableHead label="Raw Avg" column="raw" sort={sorted.sort} onSort={sorted.toggle} className="text-center" />
+                    <SortableHead label="Bias" column="bias" sort={sorted.sort} onSort={sorted.toggle} className="text-center" />
+                    <SortableHead label="Std Dev" column="std" sort={sorted.sort} onSort={sorted.toggle} className="text-center" />
+                    <SortableHead label="Norm. Shift" column="shift" sort={sorted.sort} onSort={sorted.toggle} className="text-center" />
+                    <SortableHead label="Reliability" column="reliability" sort={sorted.sort} onSort={sorted.toggle} className="text-center" />
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {reviewers.map((reviewer) => (
+                  {sorted.rows.map((reviewer) => (
                     <TableRow key={reviewer.reviewerId}>
                       <TableCell className="font-medium">
                         {reviewer.reviewerName}

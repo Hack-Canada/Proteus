@@ -11,6 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { ServerSortHead } from "@/components/ui/column-sort";
 import { hackerApplications, users } from "@/lib/db/schema";
 import { trackLabel } from "@/config/apply";
 import ApplicationStatusModal from "./ApplicationStatusModal";
@@ -37,11 +38,11 @@ const HackerList = ({ applications }: Props) => {
       <TableHeader>
         <TableRow className="bg-muted/50 transition-colors hover:bg-muted">
           <TableHead className="w-[50px] py-4"></TableHead>
-          <TableHead className="py-4 font-semibold">Name</TableHead>
-          <TableHead className="py-4 font-semibold">Status</TableHead>
-          <TableHead className="py-4 font-semibold">School</TableHead>
-          <TableHead className="py-4 font-semibold">Track</TableHead>
-          <TableHead className="py-4 font-semibold">Age</TableHead>
+          <ServerSortHead column="name" label="Name" className="py-4" />
+          <ServerSortHead column="status" label="Status" className="py-4" />
+          <ServerSortHead column="school" label="School" className="py-4" />
+          <ServerSortHead column="track" label="Track" className="py-4" />
+          <ServerSortHead column="age" label="Age" className="py-4" />
         </TableRow>
       </TableHeader>
       <TableBody>

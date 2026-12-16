@@ -10,7 +10,12 @@ import {
   hackerApplications,
   users,
 } from "@/lib/db/schema";
-import { and, desc, eq, sql, count } from "drizzle-orm";
+import { and, asc, desc, eq, sql, count } from "drizzle-orm";
+import {
+  confidenceScore,
+  criteriaConditions,
+  readDecisionCriteria,
+} from "@/lib/review/decision-query";
 import { emailVerifiedParam, emailVerifiedWhere } from "@/lib/email-verified";
 import { EmailVerifiedFilter } from "@/components/search/EmailVerifiedSelect";
 import Container from "@/components/Container";
@@ -18,10 +23,6 @@ import PageBanner from "@/components/PageBanner";
 import AdminApplicationList from "@/components/review/AdminApplicationList";
 import PaginationControls from "@/components/PaginationControls";
 import { RESULTS_PER_PAGE } from "@/lib/constants";
-import {
-  CONFIDENCE_WEIGHTS,
-  MAX_REVIEWS_FOR_CONFIDENCE,
-} from "@/lib/normalization/config";
 import { priorMarkFor, priorYearByEmails } from "@/lib/prior-year";
 
 interface AdminApplicationsPageProps {
@@ -43,6 +44,8 @@ export default async function AdminApplicationsPage(
   const start = (page - 1) * perPage;
   const sortField =
     (searchParams["sort"] as
+      | "name"
+      | "track"
       | "reviewCount"
       | "averageRating"
       | "normalizedAvgRating"
@@ -53,12 +56,26 @@ export default async function AdminApplicationsPage(
   const emailVerified = emailVerifiedParam(searchParams["verified"]);
   const verified = emailVerifiedWhere(emailVerified);
   const submitted = eq(hackerApplications.submissionStatus, "submitted");
-  const listWhere = verified ? and(submitted, verified) : submitted;
+  const criteria = readDecisionCriteria(searchParams);
+  const listWhere = and(
+    submitted,
+    ...(verified ? [verified] : []),
+    ...criteriaConditions(criteria),
+  );
 
   const params = new URLSearchParams();
   params.set("sort", sortField);
   params.set("order", sortOrder);
   if (emailVerified) params.set("verified", emailVerified);
+  if (criteria.active) {
+    params.set("criteria", "1");
+    params.set("minRating", String(criteria.minRating));
+    params.set("maxRating", String(criteria.maxRating));
+    params.set("minConf", String(criteria.minConfidence));
+    params.set("maxConf", String(criteria.maxConfidence));
+    params.set("minReviews", String(criteria.minReviewCount));
+    params.set("decisionStatus", criteria.statuses.join(","));
+  }
 
   // Get last normalized timestamp
   const lastNormalizedResult = await db
@@ -95,60 +112,37 @@ export default async function AdminApplicationsPage(
         decisionEmailSent: users.decisionEmailSent,
         userId: hackerApplications.userId,
         lastNormalizedAt: hackerApplications.lastNormalizedAt,
-        // Calculate confidence score via subquery
-        confidence: sql<number>`
-          COALESCE((
-            SELECT 
-              ROUND((
-                (LEAST(COUNT(*)::float / ${MAX_REVIEWS_FOR_CONFIDENCE}, 1.0) * ${CONFIDENCE_WEIGHTS.reviewCount}) +
-                (GREATEST(1.0 - (COALESCE(STDDEV(rating), 0)::float / 5.0), 0.0) * ${CONFIDENCE_WEIGHTS.agreement}) +
-                (0.7 * ${CONFIDENCE_WEIGHTS.reliability})
-              ) * 100)::integer
-            FROM "applicationReview" ar
-            WHERE ar."applicationId" = ${hackerApplications.id}
-          ), 0)
-        `,
+        confidence: sql<number>`${confidenceScore()}`,
       })
       .from(hackerApplications)
       .innerJoin(users, eq(users.id, hackerApplications.userId))
       .where(listWhere)
       .orderBy(
-        (() => {
+        ...(() => {
+          const dir = sortOrder === "asc" ? asc : desc;
           switch (sortField) {
+            case "name":
+              return [dir(hackerApplications.firstName), dir(hackerApplications.lastName)];
+            case "track":
+              return [dir(hackerApplications.applicationType)];
             case "reviewCount":
-              return sortOrder === "asc"
-                ? hackerApplications.reviewCount
-                : desc(hackerApplications.reviewCount);
+              return [dir(hackerApplications.reviewCount)];
             case "averageRating":
-              return sortOrder === "asc"
-                ? hackerApplications.averageRating
-                : desc(hackerApplications.averageRating);
+              return [dir(hackerApplications.averageRating)];
             case "normalizedAvgRating":
-              return sortOrder === "asc"
-                ? hackerApplications.normalizedAvgRating
-                : desc(hackerApplications.normalizedAvgRating);
-            case "confidence": {
-              const confidenceExpr = sql`COALESCE((
-                SELECT ROUND((
-                  (LEAST(COUNT(*)::float / ${MAX_REVIEWS_FOR_CONFIDENCE}, 1.0) * ${CONFIDENCE_WEIGHTS.reviewCount}) +
-                  (GREATEST(1.0 - (COALESCE(STDDEV(rating), 0)::float / 5.0), 0.0) * ${CONFIDENCE_WEIGHTS.agreement}) +
-                  (0.7 * ${CONFIDENCE_WEIGHTS.reliability})
-                ) * 100)::integer
-                FROM "applicationReview" ar
-                WHERE ar."applicationId" = ${hackerApplications.id}
-              ), 0)`;
-              return sortOrder === "asc"
-                ? sql`${confidenceExpr} ASC`
-                : sql`${confidenceExpr} DESC`;
-            }
+              return [dir(hackerApplications.normalizedAvgRating)];
+            case "confidence":
+              return [
+                sortOrder === "asc"
+                  ? sql`${confidenceScore()} ASC`
+                  : sql`${confidenceScore()} DESC`,
+              ];
             case "internalResult":
-              return sortOrder === "asc"
-                ? hackerApplications.internalResult
-                : desc(hackerApplications.internalResult);
+              return [dir(hackerApplications.internalResult)];
             default:
-              return desc(hackerApplications.createdAt);
+              return [desc(hackerApplications.createdAt)];
           }
-        })()
+        })(),
       )
       .limit(perPage)
       .offset(start),
@@ -204,26 +198,19 @@ export default async function AdminApplicationsPage(
         )}
 
         <div className="space-y-6">
-          {listed.length > 0 ? (
-            <>
-              <AdminApplicationList
-                applications={listed}
-                lastNormalizedAt={lastNormalizedAt}
-                statusCounts={statusCounts}
-              />
-              <PaginationControls
-                totalNumOfUsers={totalApplications}
-                table="decisions"
-                search={params.toString()}
-                className="mx-auto mt-8 max-w-lg rounded-xl border bg-card p-3 shadow-sm transition-all duration-200 hover:shadow-md"
-              />
-            </>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              {emailVerified
-                ? "No applications match this email verification filter."
-                : "No applications have been submitted yet."}
-            </p>
+          <AdminApplicationList
+            applications={listed}
+            lastNormalizedAt={lastNormalizedAt}
+            statusCounts={statusCounts}
+            filtered={criteria.active || Boolean(emailVerified)}
+          />
+          {listed.length > 0 && (
+            <PaginationControls
+              totalNumOfUsers={totalApplications}
+              table="decisions"
+              search={params.toString()}
+              className="mx-auto mt-8 max-w-lg rounded-xl border bg-card p-3 shadow-sm transition-all duration-200 hover:shadow-md"
+            />
           )}
         </div>
       </div>

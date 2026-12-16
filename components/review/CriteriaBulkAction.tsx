@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -45,26 +46,50 @@ interface CriteriaBulkActionProps {
 
 type TargetAction = "accepted" | "rejected" | "waitlisted";
 
+function numParam(value: string | null, fallback: number) {
+  if (value == null || value === "") return fallback;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : fallback;
+}
+
 export default function CriteriaBulkAction({
   statusCounts,
   onSuccess,
 }: CriteriaBulkActionProps) {
-  const [isOpen, setIsOpen] = useState(false);
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const criteriaActive = searchParams.get("criteria") === "1";
+  const verifiedParam = searchParams.get("verified");
+  const [isOpen, setIsOpen] = useState(criteriaActive);
   const [isLoading, setIsLoading] = useState(false);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
 
-  // Filter state
-  const [ratingRange, setRatingRange] = useState<[number, number]>([0, 10]);
-  const [confidenceRange, setConfidenceRange] = useState<[number, number]>([
-    0, 100,
+  // Filter state. A refresh keeps the table and the sliders on the same query.
+  const [ratingRange, setRatingRange] = useState<[number, number]>([
+    numParam(criteriaActive ? searchParams.get("minRating") : null, 0),
+    numParam(criteriaActive ? searchParams.get("maxRating") : null, 10),
   ]);
-  const [minReviewCount, setMinReviewCount] = useState(3);
+  const [confidenceRange, setConfidenceRange] = useState<[number, number]>([
+    numParam(criteriaActive ? searchParams.get("minConf") : null, 0),
+    numParam(criteriaActive ? searchParams.get("maxConf") : null, 100),
+  ]);
+  const [minReviewCount, setMinReviewCount] = useState(
+    numParam(criteriaActive ? searchParams.get("minReviews") : null, 3),
+  );
   const [selectedStatuses, setSelectedStatuses] = useState<
     ("pending" | "waitlisted")[]
-  >(["pending"]);
+  >(() => {
+    if (!criteriaActive) return ["pending"];
+    return (searchParams.get("decisionStatus") ?? "pending")
+      .split(",")
+      .filter(
+        (status): status is "pending" | "waitlisted" =>
+          status === "pending" || status === "waitlisted",
+      );
+  });
   const [targetAction, setTargetAction] = useState<TargetAction>("accepted");
   const [emailVerified, setEmailVerified] = useState<"all" | "yes" | "no">(
-    "all",
+    verifiedParam === "yes" || verifiedParam === "no" ? verifiedParam : "all",
   );
 
   // Preview state
@@ -114,16 +139,62 @@ export default function CriteriaBulkAction({
     emailVerified,
   ]);
 
-  // Debounced preview fetch
+  // Debounced preview, and the same filters on the decisions table.
   useEffect(() => {
     if (!isOpen) return;
 
     const timeoutId = setTimeout(() => {
-      fetchPreview();
+      const params = new URLSearchParams(searchParams.toString());
+      params.set("criteria", "1");
+      params.set("minRating", String(ratingRange[0]));
+      params.set("maxRating", String(ratingRange[1]));
+      params.set("minConf", String(confidenceRange[0]));
+      params.set("maxConf", String(confidenceRange[1]));
+      params.set("minReviews", String(minReviewCount));
+      params.set("decisionStatus", selectedStatuses.join(","));
+      if (emailVerified === "all") params.delete("verified");
+      else params.set("verified", emailVerified);
+      params.delete("page");
+      const current = new URLSearchParams(searchParams.toString());
+      current.delete("page");
+      if (params.toString() !== current.toString()) {
+        router.replace(`?${params.toString()}`, { scroll: false });
+      }
+      if (selectedStatuses.length > 0) fetchPreview();
+      else setPreviewData(null);
     }, 300);
 
     return () => clearTimeout(timeoutId);
-  }, [isOpen, fetchPreview]);
+  }, [
+    isOpen,
+    ratingRange,
+    confidenceRange,
+    minReviewCount,
+    selectedStatuses,
+    emailVerified,
+    fetchPreview,
+    router,
+    searchParams,
+  ]);
+
+  const setOpen = (open: boolean) => {
+    setIsOpen(open);
+    if (open) return;
+    const params = new URLSearchParams(searchParams.toString());
+    for (const key of [
+      "criteria",
+      "minRating",
+      "maxRating",
+      "minConf",
+      "maxConf",
+      "minReviews",
+      "decisionStatus",
+    ]) {
+      params.delete(key);
+    }
+    params.delete("page");
+    router.replace(`?${params.toString()}`, { scroll: false });
+  };
 
   const handleStatusToggle = (status: "pending" | "waitlisted") => {
     setSelectedStatuses((prev) =>
@@ -157,7 +228,7 @@ export default function CriteriaBulkAction({
 
   return (
     <>
-      <Collapsible open={isOpen} onOpenChange={setIsOpen}>
+      <Collapsible open={isOpen} onOpenChange={setOpen}>
         <Card>
           <CollapsibleTrigger asChild>
             <CardHeader className="cursor-pointer transition-colors hover:bg-muted/50">

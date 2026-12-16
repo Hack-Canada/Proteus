@@ -52,6 +52,7 @@ interface AdminApplicationListProps {
   applications: Application[];
   lastNormalizedAt: Date | null;
   statusCounts: StatusCounts;
+  filtered?: boolean;
 }
 
 const getReviewCountColor = (count: number | null) => {
@@ -76,6 +77,8 @@ const getConfidenceColor = (confidence: number) => {
 };
 
 type SortField =
+  | "name"
+  | "track"
   | "reviewCount"
   | "averageRating"
   | "normalizedAvgRating"
@@ -87,6 +90,7 @@ export default function AdminApplicationList({
   applications,
   lastNormalizedAt,
   statusCounts,
+  filtered = false,
 }: AdminApplicationListProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -102,6 +106,7 @@ export default function AdminApplicationList({
     const params = new URLSearchParams(searchParams.toString());
     params.set("sort", field);
     params.set("order", order);
+    params.delete("page");
     router.push(`?${params.toString()}`);
   };
 
@@ -140,8 +145,6 @@ export default function AdminApplicationList({
       setSelectedIds(applications.map((a) => a.userId));
     }
   };
-
-  if (!applications.length) return null;
 
   const formatDate = (date: Date | null) => {
     if (!date) return null;
@@ -241,24 +244,55 @@ export default function AdminApplicationList({
                     className="size-4 cursor-pointer rounded border-border"
                   />
                 </TableHead>
-                <TableHead className="py-4 font-semibold">Name</TableHead>
-                <TableHead className="py-4 font-semibold">Track</TableHead>
-                <TableHead className="py-4 font-semibold">Status</TableHead>
-                <TableHead className="py-4 text-center font-semibold">
-                  Reviews
-                </TableHead>
-                <TableHead className="py-4 text-center font-semibold">
-                  Raw Avg
-                </TableHead>
-                <TableHead className="py-4 text-center font-semibold">
-                  Normalized
-                </TableHead>
-                <TableHead className="py-4 text-center font-semibold">
-                  Confidence
-                </TableHead>
+                {(
+                  [
+                    ["name", "Name", "py-4"],
+                    ["track", "Track", "py-4"],
+                    ["internalResult", "Status", "py-4"],
+                    ["reviewCount", "Reviews", "py-4 text-center"],
+                    ["averageRating", "Raw Avg", "py-4 text-center"],
+                    ["normalizedAvgRating", "Normalized", "py-4 text-center"],
+                    ["confidence", "Confidence", "py-4 text-center"],
+                  ] as const
+                ).map(([field, label, className]) => {
+                  const active = currentSort.field === field;
+                  return (
+                    <TableHead key={field} className={className}>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleSort(
+                            field,
+                            active && currentSort.order === "asc" ? "desc" : "asc",
+                          )
+                        }
+                        className={cn(
+                          "inline-flex items-center gap-1 font-semibold",
+                          className.includes("text-center") && "mx-auto",
+                        )}
+                      >
+                        {label}
+                        {active
+                          ? currentSort.order === "asc"
+                            ? " ↑"
+                            : " ↓"
+                          : ""}
+                      </button>
+                    </TableHead>
+                  );
+                })}
               </TableRow>
             </TableHeader>
             <TableBody>
+              {applications.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={8} className="py-8 text-center text-muted-foreground">
+                    {filtered
+                      ? "No applications match these filters."
+                      : "No applications have been submitted yet."}
+                  </TableCell>
+                </TableRow>
+              )}
               {applications.map((application) => (
                 <TableRow
                   key={application.id}

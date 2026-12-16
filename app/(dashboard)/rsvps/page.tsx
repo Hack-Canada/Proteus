@@ -36,6 +36,8 @@ export default async function RsvpPage(props: RsvpPageProps) {
   const tshirt = searchParams["tshirt"] as string | undefined;
 
   const emailVerified = emailVerifiedParam(searchParams["verified"]);
+  const sort = typeof searchParams["sort"] === "string" ? searchParams["sort"] : undefined;
+  const order = searchParams["order"] === "asc" ? "asc" : searchParams["order"] === "desc" ? "desc" : undefined;
 
   const filters = {
     name: name || undefined,
@@ -45,7 +47,7 @@ export default async function RsvpPage(props: RsvpPageProps) {
   };
 
   const [rsvps, totalRsvps, stats] = await Promise.all([
-    getRsvps(offset, filters),
+    getRsvps(offset, filters, sort, order),
     getNumRsvps(filters),
     getRsvpStats(),
   ]);
@@ -55,6 +57,8 @@ export default async function RsvpPage(props: RsvpPageProps) {
   if (diet) params.set("diet", diet);
   if (tshirt) params.set("tshirt", tshirt);
   if (emailVerified) params.set("verified", emailVerified);
+  if (sort) params.set("sort", sort);
+  if (order) params.set("order", order);
 
   return (
     <Container className="space-y-6 md:space-y-10">

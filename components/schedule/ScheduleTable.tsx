@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/dialog";
 import ScheduleFormDialog from "./ScheduleFormDialog";
 import type { Schedule } from "@/lib/db/schema";
+import { SortableHead, useSortedRows } from "@/components/ui/column-sort";
 import { cn } from "@/lib/utils";
 
 const typeBadgeColors: Record<string, string> = {
@@ -55,6 +56,24 @@ export default function ScheduleTable({ events }: ScheduleTableProps) {
   const [deleteTarget, setDeleteTarget] = useState<Schedule | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [showCreateDialog, setShowCreateDialog] = useState(false);
+  const sorted = useSortedRows(events, (event, key) => {
+    switch (key) {
+      case "name":
+        return event.eventName;
+      case "type":
+        return event.type;
+      case "location":
+        return event.location;
+      case "start":
+        return event.startTime ? new Date(event.startTime) : null;
+      case "end":
+        return event.endTime ? new Date(event.endTime) : null;
+      case "custom":
+        return event.customTime;
+      default:
+        return null;
+    }
+  });
 
   async function handleDelete() {
     if (!deleteTarget) return;
@@ -84,7 +103,7 @@ export default function ScheduleTable({ events }: ScheduleTableProps) {
     <>
       <div className="flex items-center justify-between">
         <p className="text-sm text-muted-foreground">
-          Showing {events.length} event{events.length !== 1 && "s"}
+          Showing {sorted.rows.length} event{sorted.rows.length !== 1 && "s"}
         </p>
         <Button onClick={() => setShowCreateDialog(true)}>
           Add Event
@@ -95,24 +114,24 @@ export default function ScheduleTable({ events }: ScheduleTableProps) {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Event Name</TableHead>
-              <TableHead>Type</TableHead>
-              <TableHead>Location</TableHead>
-              <TableHead>Start Time</TableHead>
-              <TableHead>End Time</TableHead>
-              <TableHead>Custom Time</TableHead>
+              <SortableHead label="Event Name" column="name" sort={sorted.sort} onSort={sorted.toggle} />
+              <SortableHead label="Type" column="type" sort={sorted.sort} onSort={sorted.toggle} />
+              <SortableHead label="Location" column="location" sort={sorted.sort} onSort={sorted.toggle} />
+              <SortableHead label="Start Time" column="start" sort={sorted.sort} onSort={sorted.toggle} />
+              <SortableHead label="End Time" column="end" sort={sorted.sort} onSort={sorted.toggle} />
+              <SortableHead label="Custom Time" column="custom" sort={sorted.sort} onSort={sorted.toggle} />
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {events.length === 0 ? (
+            {sorted.rows.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={7} className="py-12 text-center text-muted-foreground">
                   No schedule events found. Create your first event to get started.
                 </TableCell>
               </TableRow>
             ) : (
-              events.map((event) => (
+              sorted.rows.map((event) => (
                 <TableRow key={event.id}>
                   <TableCell className="font-medium">
                     {event.eventName}

@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { SortableHead, useSortedRows } from "@/components/ui/column-sort";
 import {
   Table,
   TableBody,
@@ -65,6 +66,18 @@ export default function UserManageDialog({
 }: UserManageDialogProps) {
   const [loading, setLoading] = useState(false);
   const [userInfo, setUserInfo] = useState<UserPointsInfo | null>(null);
+  const recent = useSortedRows(userInfo?.transactions ?? [], (tx, key) => {
+    switch (key) {
+      case "time":
+        return new Date(tx.createdAt);
+      case "type":
+        return tx.metadata?.type ?? "";
+      case "points":
+        return tx.points;
+      default:
+        return null;
+    }
+  });
   const [adjustPoints, setAdjustPoints] = useState("");
   const [reason, setReason] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -321,13 +334,13 @@ export default function UserManageDialog({
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Time</TableHead>
-                      <TableHead>Type</TableHead>
-                      <TableHead className="text-right">Points</TableHead>
+                      <SortableHead label="Time" column="time" sort={recent.sort} onSort={recent.toggle} />
+                      <SortableHead label="Type" column="type" sort={recent.sort} onSort={recent.toggle} />
+                      <SortableHead label="Points" column="points" sort={recent.sort} onSort={recent.toggle} className="text-right" />
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {userInfo.transactions.length === 0 ? (
+                    {recent.rows.length === 0 ? (
                       <TableRow>
                         <TableCell
                           colSpan={3}
@@ -337,7 +350,7 @@ export default function UserManageDialog({
                         </TableCell>
                       </TableRow>
                     ) : (
-                      userInfo.transactions.slice(0, 10).map((tx) => (
+                      recent.rows.slice(0, 10).map((tx) => (
                         <TableRow key={tx.id}>
                           <TableCell className="text-sm text-muted-foreground">
                             {formatDate(tx.createdAt)}

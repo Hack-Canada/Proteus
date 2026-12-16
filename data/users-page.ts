@@ -10,6 +10,8 @@ interface GetUsersProps {
   email?: string;
   status?: string;
   emailVerified?: string;
+  sort?: string;
+  order?: string;
 }
 
 export const getUsers = async ({
@@ -20,6 +22,8 @@ export const getUsers = async ({
   email = "",
   status = "all",
   emailVerified = "all",
+  sort = "",
+  order = "",
 }: GetUsersProps = {}) => {
   const start = (Number(page) - 1) * Number(perPage);
   const end = start + Number(perPage);
@@ -30,6 +34,8 @@ export const getUsers = async ({
   params.append("email", email.toString());
   params.append("status", status.toString());
   params.append("emailVerified", emailVerified.toString());
+  if (sort) params.append("sort", sort);
+  if (order === "asc" || order === "desc") params.append("order", order);
 
   const totalUsers =
     (await getNumUsersSearch(role, name, email, status, emailVerified)) ?? 0;
@@ -40,6 +46,8 @@ export const getUsers = async ({
     status,
     start,
     emailVerified,
+    sort,
+    order === "asc" || order === "desc" ? order : undefined,
   )) as User[];
 
   return {

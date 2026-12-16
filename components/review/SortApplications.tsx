@@ -11,6 +11,8 @@ import {
 import { ArrowDown, ArrowUp } from "lucide-react";
 
 type SortField =
+  | "name"
+  | "track"
   | "reviewCount"
   | "averageRating"
   | "normalizedAvgRating"
@@ -48,11 +50,13 @@ export default function SortApplications({
           <SelectValue placeholder="Sort by..." />
         </SelectTrigger>
         <SelectContent>
+          <SelectItem value="name">Name</SelectItem>
+          <SelectItem value="track">Track</SelectItem>
+          <SelectItem value="internalResult">Status</SelectItem>
           <SelectItem value="reviewCount">Review Count</SelectItem>
           <SelectItem value="averageRating">Raw Avg Rating</SelectItem>
           <SelectItem value="normalizedAvgRating">Normalized Rating</SelectItem>
           <SelectItem value="confidence">Confidence</SelectItem>
-          <SelectItem value="internalResult">Status</SelectItem>
         </SelectContent>
       </Select>
       <Button

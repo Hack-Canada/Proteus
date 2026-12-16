@@ -1,3 +1,5 @@
+"use client";
+
 import {
   Table,
   TableBody,
@@ -9,6 +11,7 @@ import {
 import { Medal } from "lucide-react";
 import { type LeaderboardStats } from "@/lib/services/reviewer-stats";
 import Link from "next/link";
+import { SortableHead, useSortedRows } from "@/components/ui/column-sort";
 
 interface LeaderboardTableProps {
   stats: LeaderboardStats[];
@@ -19,6 +22,20 @@ export default function LeaderboardTable({
   stats,
   currentUserRole,
 }: LeaderboardTableProps) {
+  const sorted = useSortedRows(stats, (reviewer, key) => {
+    switch (key) {
+      case "name":
+        return reviewer.name;
+      case "reviews":
+        return reviewer.reviewCount;
+      case "rating":
+        return reviewer.averageRating;
+      case "time":
+        return reviewer.totalTimeSpent;
+      default:
+        return null;
+    }
+  });
   const getMedalColor = (position: number) => {
     switch (position) {
       case 0:
@@ -47,20 +64,14 @@ export default function LeaderboardTable({
               <TableHead className="w-[50px] py-4 font-semibold">
                 Rank
               </TableHead>
-              <TableHead className="py-4 font-semibold">Reviewer</TableHead>
-              <TableHead className="py-4 text-center font-semibold">
-                Reviews
-              </TableHead>
-              <TableHead className="py-4 text-center font-semibold">
-                Avg. Rating
-              </TableHead>
-              <TableHead className="py-4 text-right font-semibold">
-                Total Time
-              </TableHead>
+              <SortableHead label="Reviewer" column="name" sort={sorted.sort} onSort={sorted.toggle} className="py-4" />
+              <SortableHead label="Reviews" column="reviews" sort={sorted.sort} onSort={sorted.toggle} className="py-4 text-center" />
+              <SortableHead label="Avg. Rating" column="rating" sort={sorted.sort} onSort={sorted.toggle} className="py-4 text-center" />
+              <SortableHead label="Total Time" column="time" sort={sorted.sort} onSort={sorted.toggle} className="py-4 text-right" />
             </TableRow>
           </TableHeader>
           <TableBody>
-            {stats.map((reviewer, index) => (
+            {sorted.rows.map((reviewer, index) => (
               <TableRow
                 key={reviewer.id}
                 className="transition-colors hover:bg-muted/50"

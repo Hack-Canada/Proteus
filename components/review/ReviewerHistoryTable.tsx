@@ -1,3 +1,5 @@
+"use client";
+
 import {
   Table,
   TableBody,
@@ -9,6 +11,7 @@ import {
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import { formatDate } from "@/lib/utils";
+import { SortableHead, useSortedRows } from "@/components/ui/column-sort";
 
 interface Review {
   applicationId: string;
@@ -25,6 +28,20 @@ interface ReviewerHistoryTableProps {
 export default function ReviewerHistoryTable({
   reviews,
 }: ReviewerHistoryTableProps) {
+  const sorted = useSortedRows(reviews, (review, key) => {
+    switch (key) {
+      case "name":
+        return review.applicantName;
+      case "rating":
+        return review.rating;
+      case "time":
+        return review.duration;
+      case "date":
+        return new Date(review.reviewedAt);
+      default:
+        return null;
+    }
+  });
   return (
     <div className="space-y-4">
       <div className="space-y-0.5">
@@ -37,20 +54,14 @@ export default function ReviewerHistoryTable({
         <Table>
           <TableHeader>
             <TableRow className="bg-muted/50 transition-colors hover:bg-muted">
-              <TableHead className="py-4 font-semibold">Applicant</TableHead>
-              <TableHead className="py-4 text-center font-semibold">
-                Rating
-              </TableHead>
-              <TableHead className="py-4 text-center font-semibold">
-                Time Spent
-              </TableHead>
-              <TableHead className="py-4 text-right font-semibold">
-                Review Date
-              </TableHead>
+              <SortableHead label="Applicant" column="name" sort={sorted.sort} onSort={sorted.toggle} className="py-4" />
+              <SortableHead label="Rating" column="rating" sort={sorted.sort} onSort={sorted.toggle} className="py-4 text-center" />
+              <SortableHead label="Time Spent" column="time" sort={sorted.sort} onSort={sorted.toggle} className="py-4 text-center" />
+              <SortableHead label="Review Date" column="date" sort={sorted.sort} onSort={sorted.toggle} className="py-4 text-right" />
             </TableRow>
           </TableHeader>
           <TableBody>
-            {reviews.map((review, index) => (
+            {sorted.rows.map((review, index) => (
               <TableRow
                 key={index}
                 className="transition-colors hover:bg-muted/50"

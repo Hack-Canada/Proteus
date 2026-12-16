@@ -154,6 +154,24 @@ function travelWhere(value: string | undefined): SQL | undefined {
   return undefined;
 }
 
+function applicationOrder(sort?: string, sortOrder?: "asc" | "desc") {
+  const dir = sortOrder === "desc" ? desc : asc;
+  switch (sort) {
+    case "name":
+      return [dir(hackerApplications.firstName), dir(hackerApplications.lastName)];
+    case "status":
+      return [dir(users.applicationStatus)];
+    case "school":
+      return [dir(hackerApplications.school)];
+    case "track":
+      return [dir(hackerApplications.applicationType)];
+    case "age":
+      return [dir(hackerApplications.age)];
+    default:
+      return [asc(hackerApplications.createdAt)];
+  }
+}
+
 export const getApplicationsSearch = async (
   firstName: string | undefined,
   lastName: string | undefined,
@@ -164,6 +182,8 @@ export const getApplicationsSearch = async (
   decisionEmail: string | undefined,
   travel: string | undefined,
   offset: number,
+  sort?: string,
+  sortOrder?: "asc" | "desc",
 ) => {
   try {
     const conditions = applicationSearchConditions(
@@ -187,7 +207,7 @@ export const getApplicationsSearch = async (
       .where(and(...conditions))
       .limit(RESULTS_PER_PAGE)
       .offset(offset)
-      .orderBy(asc(hackerApplications.createdAt));
+      .orderBy(...applicationOrder(sort, sortOrder));
   } catch (error) {
     console.log("Error fetching applications", error);
     return null;

@@ -4,10 +4,10 @@ import {
   Table,
   TableBody,
   TableCell,
-  TableHead,
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { ServerSortHead } from "@/components/ui/column-sort";
 import { formatDate } from "@/lib/utils";
 import type { CheckIn } from "@/lib/db/schema";
 
@@ -36,11 +36,11 @@ const CheckInTable = ({ checkIns }: Props) => {
       <Table>
         <TableHeader>
           <TableRow className="bg-muted/50">
-            <TableHead>Name</TableHead>
-            <TableHead>Email</TableHead>
-            <TableHead>Role</TableHead>
-            <TableHead>Event</TableHead>
-            <TableHead>Checked In At</TableHead>
+            <ServerSortHead column="name" label="Name" />
+            <ServerSortHead column="email" label="Email" />
+            <ServerSortHead column="role" label="Role" />
+            <ServerSortHead column="event" label="Event" />
+            <ServerSortHead column="createdAt" label="Checked In At" defaultColumn="createdAt" />
           </TableRow>
         </TableHeader>
         <TableBody>

@@ -1,7 +1,7 @@
 import { RESULTS_PER_PAGE } from "@/lib/constants";
 import { db, ensureDecisionEmailColumn } from "@/lib/db";
 import { users, accounts } from "@/lib/db/schema";
-import { and, count, desc, eq, ilike, or } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, or } from "drizzle-orm";
 import { emailVerifiedWhere } from "@/lib/email-verified";
 
 type User = typeof users.$inferSelect;
@@ -145,6 +145,22 @@ function userSearchConditions(
   return conditions;
 }
 
+function userOrder(sort?: string, order?: "asc" | "desc") {
+  const dir = order === "asc" ? asc : desc;
+  switch (sort) {
+    case "name":
+      return dir(users.name);
+    case "email":
+      return dir(users.email);
+    case "role":
+      return dir(users.role);
+    case "status":
+      return dir(users.applicationStatus);
+    default:
+      return desc(users.createdAt);
+  }
+}
+
 export const getUsersSearch = async (
   role: string,
   name: string,
@@ -152,6 +168,8 @@ export const getUsersSearch = async (
   status: string,
   offsetAmt: number,
   emailVerified?: string,
+  sort?: string,
+  order?: "asc" | "desc",
 ) => {
   try {
     const conditions = userSearchConditions(
@@ -167,7 +185,7 @@ export const getUsersSearch = async (
       .from(users)
       .limit(RESULTS_PER_PAGE)
       .offset(offsetAmt)
-      .orderBy(desc(users.createdAt))
+      .orderBy(userOrder(sort, order))
       .where(and(...conditions));
   } catch (error) {
     console.log("Error searching users", error);

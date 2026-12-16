@@ -39,6 +39,8 @@ export default async function CheckInPage(props: CheckInPageProps) {
   const eventName = searchParams["event"] as string | undefined;
 
   const emailVerified = emailVerifiedParam(searchParams["verified"]);
+  const sort = typeof searchParams["sort"] === "string" ? searchParams["sort"] : undefined;
+  const order = searchParams["order"] === "asc" ? "asc" : searchParams["order"] === "desc" ? "desc" : undefined;
 
   const filters = {
     name: name || undefined,
@@ -47,7 +49,7 @@ export default async function CheckInPage(props: CheckInPageProps) {
   };
 
   const [checkInList, totalCheckIns, events, stats] = await Promise.all([
-    getCheckIns(offset, filters),
+    getCheckIns(offset, filters, sort, order),
     getNumCheckIns(filters),
     getCheckInEvents(),
     getCheckInStats(),
@@ -57,6 +59,8 @@ export default async function CheckInPage(props: CheckInPageProps) {
   if (name) params.set("name", name);
   if (eventName) params.set("event", eventName);
   if (emailVerified) params.set("verified", emailVerified);
+  if (sort) params.set("sort", sort);
+  if (order) params.set("order", order);
 
   return (
     <Container className="space-y-6 md:space-y-10">

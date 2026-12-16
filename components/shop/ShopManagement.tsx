@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import ShopItemDialog from "./ShopItemDialog";
+import { SortableHead, useSortedRows } from "@/components/ui/column-sort";
 import DeleteItemDialog from "./DeleteItemDialog";
 
 interface ShopItem {
@@ -49,6 +50,22 @@ interface Stats {
 
 export default function ShopManagement() {
   const [items, setItems] = useState<ShopItem[]>([]);
+  const sortedItems = useSortedRows(items, (item, key) => {
+    switch (key) {
+      case "name":
+        return item.name;
+      case "cost":
+        return item.pointsCost;
+      case "stock":
+        return item.stock;
+      case "purchased":
+        return item.purchaseCount;
+      case "enabled":
+        return item.enabled;
+      default:
+        return null;
+    }
+  });
   const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -199,11 +216,11 @@ export default function ShopManagement() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Item</TableHead>
-                <TableHead className="text-right">Cost</TableHead>
-                <TableHead className="text-right">Stock</TableHead>
-                <TableHead className="text-right">Purchased</TableHead>
-                <TableHead className="text-center">Enabled</TableHead>
+                <SortableHead label="Item" column="name" sort={sortedItems.sort} onSort={sortedItems.toggle} />
+                <SortableHead label="Cost" column="cost" sort={sortedItems.sort} onSort={sortedItems.toggle} className="text-right" />
+                <SortableHead label="Stock" column="stock" sort={sortedItems.sort} onSort={sortedItems.toggle} className="text-right" />
+                <SortableHead label="Purchased" column="purchased" sort={sortedItems.sort} onSort={sortedItems.toggle} className="text-right" />
+                <SortableHead label="Enabled" column="enabled" sort={sortedItems.sort} onSort={sortedItems.toggle} className="text-center" />
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
@@ -247,7 +264,7 @@ export default function ShopManagement() {
                   </TableCell>
                 </TableRow>
               ) : (
-                items.map((item) => (
+                sortedItems.rows.map((item) => (
                   <TableRow key={item.id}>
                     <TableCell>
                       <div className="flex items-center gap-3">

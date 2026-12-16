@@ -13,6 +13,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SortableHead, useSortedRows } from "@/components/ui/column-sort";
 import { Search, Settings, ChevronLeft, ChevronRight } from "lucide-react";
 import {
   Select,
@@ -42,6 +43,18 @@ export default function UserAdjustmentsTab() {
   const [search, setSearch] = useState("");
   const [emailVerified, setEmailVerified] = useState("all");
   const [users, setUsers] = useState<User[]>([]);
+  const sortedUsers = useSortedRows(users, (user, key) => {
+    switch (key) {
+      case "name":
+        return user.name;
+      case "email":
+        return user.email;
+      case "points":
+        return user.points;
+      default:
+        return null;
+    }
+  });
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -140,9 +153,9 @@ export default function UserAdjustmentsTab() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Email</TableHead>
-                <TableHead className="text-right">Balance</TableHead>
+                <SortableHead label="Name" column="name" sort={sortedUsers.sort} onSort={sortedUsers.toggle} />
+                <SortableHead label="Email" column="email" sort={sortedUsers.sort} onSort={sortedUsers.toggle} />
+                <SortableHead label="Balance" column="points" sort={sortedUsers.sort} onSort={sortedUsers.toggle} className="text-right" />
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
@@ -164,14 +177,14 @@ export default function UserAdjustmentsTab() {
                     </TableCell>
                   </TableRow>
                 ))
-              ) : users.length === 0 ? (
+              ) : sortedUsers.rows.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={4} className="py-8 text-center text-muted-foreground">
                     No checked-in users found
                   </TableCell>
                 </TableRow>
               ) : (
-                users.map((user) => (
+                sortedUsers.rows.map((user) => (
                   <TableRow key={user.id}>
                     <TableCell className="font-medium">{user.name}</TableCell>
                     <TableCell className="text-muted-foreground">

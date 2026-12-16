@@ -1,7 +1,7 @@
 import { RESULTS_PER_PAGE } from "@/lib/constants";
 import { db } from "@/lib/db";
 import { checkIns, users } from "@/lib/db/schema";
-import { and, count, desc, eq, ilike } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike } from "drizzle-orm";
 import { emailVerifiedWhere } from "@/lib/email-verified";
 
 export type CheckInListFilters = {
@@ -26,9 +26,29 @@ function checkInWhere(filters?: CheckInListFilters) {
   return conditions.length > 0 ? and(...conditions) : undefined;
 }
 
+function checkInOrder(sort?: string, order?: "asc" | "desc") {
+  const dir = order === "asc" ? asc : desc;
+  switch (sort) {
+    case "name":
+      return dir(users.name);
+    case "email":
+      return dir(users.email);
+    case "role":
+      return dir(users.role);
+    case "event":
+      return dir(checkIns.eventName);
+    case "createdAt":
+      return dir(checkIns.createdAt);
+    default:
+      return desc(checkIns.createdAt);
+  }
+}
+
 export const getCheckIns = async (
   offsetAmt: number,
   filters?: CheckInListFilters,
+  sort?: string,
+  order?: "asc" | "desc",
 ) => {
   try {
 
@@ -44,7 +64,7 @@ export const getCheckIns = async (
       .where(checkInWhere(filters))
       .limit(RESULTS_PER_PAGE)
       .offset(offsetAmt)
-      .orderBy(desc(checkIns.createdAt));
+      .orderBy(checkInOrder(sort, order));
   } catch (error) {
     console.log("Error fetching check-ins", error);
     return [];

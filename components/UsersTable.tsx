@@ -11,6 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { ServerSortHead } from "@/components/ui/column-sort";
 
 import { type User } from "@/lib/db/schema";
 
@@ -27,10 +28,10 @@ export const UsersTable = ({ users }: UsersTableProps) => {
           <TableHeader>
             <TableRow className="bg-muted/50 transition-colors hover:bg-muted">
               <TableHead className="w-[50px] py-4"></TableHead>
-              <TableHead className="py-4 font-semibold">Name</TableHead>
-              <TableHead className="py-4 font-semibold">Email</TableHead>
-              <TableHead className="py-4 font-semibold">Role</TableHead>
-              <TableHead className="py-4 font-semibold">Status</TableHead>
+              <ServerSortHead column="name" label="Name" className="py-4" />
+              <ServerSortHead column="email" label="Email" className="py-4" />
+              <ServerSortHead column="role" label="Role" className="py-4" />
+              <ServerSortHead column="status" label="Status" className="py-4" />
             </TableRow>
           </TableHeader>
           <TableBody>

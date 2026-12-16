@@ -121,6 +121,7 @@ export function AdminChallengeDataTable({
     },
     {
       id: "actions",
+      enableSorting: false,
       cell: ({ row }) => {
         const challenge = row.original;
         return (
@@ -201,16 +202,27 @@ export function AdminChallengeDataTable({
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
-                {headerGroup.headers.map((header) => (
-                  <TableHead key={header.id}>
-                    {header.isPlaceholder
-                      ? null
-                      : flexRender(
-                          header.column.columnDef.header,
-                          header.getContext(),
-                        )}
-                  </TableHead>
-                ))}
+                {headerGroup.headers.map((header) => {
+                  const canSort = header.column.getCanSort();
+                  const direction = header.column.getIsSorted();
+                  return (
+                    <TableHead key={header.id}>
+                      {header.isPlaceholder ? null : (
+                        <button
+                          type="button"
+                          className={canSort ? "inline-flex items-center gap-1 font-semibold" : undefined}
+                          onClick={canSort ? header.column.getToggleSortingHandler() : undefined}
+                        >
+                          {flexRender(
+                            header.column.columnDef.header,
+                            header.getContext(),
+                          )}
+                          {canSort ? (direction === "asc" ? " ↑" : direction === "desc" ? " ↓" : " ↕") : null}
+                        </button>
+                      )}
+                    </TableHead>
+                  );
+                })}
               </TableRow>
             ))}
           </TableHeader>

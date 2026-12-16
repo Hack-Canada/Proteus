@@ -24,6 +24,7 @@ import {
 import BannerFormDialog from "./BannerFormDialog";
 import type { Banner } from "@/lib/db/schema";
 import { cn } from "@/lib/utils";
+import { SortableHead, useSortedRows } from "@/components/ui/column-sort";
 
 const typeBadgeColors: Record<string, string> = {
   info: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300",
@@ -80,6 +81,22 @@ export default function BannerTable({ banners }: BannerTableProps) {
   const [deleteTarget, setDeleteTarget] = useState<Banner | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [showCreateDialog, setShowCreateDialog] = useState(false);
+  const sorted = useSortedRows(banners, (banner, key) => {
+    switch (key) {
+      case "type":
+        return banner.type;
+      case "message":
+        return banner.message;
+      case "link":
+        return banner.linkUrl;
+      case "status":
+        return getStatus(banner).label;
+      case "expires":
+        return banner.expiresAt ? new Date(banner.expiresAt) : null;
+      default:
+        return null;
+    }
+  });
 
   async function handleDelete() {
     if (!deleteTarget) return;
@@ -109,7 +126,7 @@ export default function BannerTable({ banners }: BannerTableProps) {
     <>
       <div className="flex items-center justify-between">
         <p className="text-sm text-muted-foreground">
-          Showing {banners.length} banner{banners.length !== 1 && "s"}
+          Showing {sorted.rows.length} banner{sorted.rows.length !== 1 && "s"}
         </p>
         <Button onClick={() => setShowCreateDialog(true)}>Add Banner</Button>
       </div>
@@ -118,16 +135,16 @@ export default function BannerTable({ banners }: BannerTableProps) {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Type</TableHead>
-              <TableHead className="max-w-md">Message</TableHead>
-              <TableHead>Link</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Expires</TableHead>
+              <SortableHead label="Type" column="type" sort={sorted.sort} onSort={sorted.toggle} />
+              <SortableHead label="Message" column="message" sort={sorted.sort} onSort={sorted.toggle} className="max-w-md" />
+              <SortableHead label="Link" column="link" sort={sorted.sort} onSort={sorted.toggle} />
+              <SortableHead label="Status" column="status" sort={sorted.sort} onSort={sorted.toggle} />
+              <SortableHead label="Expires" column="expires" sort={sorted.sort} onSort={sorted.toggle} />
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {banners.length === 0 ? (
+            {sorted.rows.length === 0 ? (
               <TableRow>
                 <TableCell
                   colSpan={6}
@@ -137,7 +154,7 @@ export default function BannerTable({ banners }: BannerTableProps) {
                 </TableCell>
               </TableRow>
             ) : (
-              banners.map((banner) => {
+              sorted.rows.map((banner) => {
                 const status = getStatus(banner);
                 return (
                   <TableRow key={banner.id}>

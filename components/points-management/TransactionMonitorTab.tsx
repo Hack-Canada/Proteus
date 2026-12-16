@@ -13,6 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { SortableHead, useSortedRows } from "@/components/ui/column-sort";
 import {
   Table,
   TableBody,
@@ -114,6 +115,20 @@ export default function TransactionMonitorTab() {
     if (!showAnomalies) return transactions;
     return transactions.filter((tx) => isAnomaly(tx) !== null);
   }, [transactions, showAnomalies, isAnomaly]);
+  const sortedTransactions = useSortedRows(filteredTransactions, (tx, key) => {
+    switch (key) {
+      case "time":
+        return new Date(tx.transaction.createdAt);
+      case "user":
+        return tx.userName;
+      case "type":
+        return tx.transaction.metadata?.type ?? "";
+      case "points":
+        return tx.transaction.points;
+      default:
+        return null;
+    }
+  });
 
   const getTransactionLabel = (metadata: PointsTransactionMetadata | null) => {
     if (!metadata?.type) return "Unknown";
@@ -248,10 +263,10 @@ export default function TransactionMonitorTab() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Time</TableHead>
-                <TableHead>User</TableHead>
-                <TableHead>Type</TableHead>
-                <TableHead className="text-right">Points</TableHead>
+                <SortableHead label="Time" column="time" sort={sortedTransactions.sort} onSort={sortedTransactions.toggle} />
+                <SortableHead label="User" column="user" sort={sortedTransactions.sort} onSort={sortedTransactions.toggle} />
+                <SortableHead label="Type" column="type" sort={sortedTransactions.sort} onSort={sortedTransactions.toggle} />
+                <SortableHead label="Points" column="points" sort={sortedTransactions.sort} onSort={sortedTransactions.toggle} className="text-right" />
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
@@ -276,7 +291,7 @@ export default function TransactionMonitorTab() {
                     </TableCell>
                   </TableRow>
                 ))
-              ) : filteredTransactions.length === 0 ? (
+              ) : sortedTransactions.rows.length === 0 ? (
                 <TableRow>
                   <TableCell
                     colSpan={5}
@@ -286,7 +301,7 @@ export default function TransactionMonitorTab() {
                   </TableCell>
                 </TableRow>
               ) : (
-                filteredTransactions.map((tx) => {
+                sortedTransactions.rows.map((tx) => {
                   const anomalyReason = isAnomaly(tx);
                   const isUndoType =
                     tx.transaction.metadata?.type === "admin_undo";

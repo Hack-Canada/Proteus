@@ -12,6 +12,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SortableHead, useSortedRows } from "@/components/ui/column-sort";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -40,6 +41,20 @@ interface BannedUser {
 
 export default function BannedUsersTab() {
   const [bannedUsers, setBannedUsers] = useState<BannedUser[]>([]);
+  const sortedBanned = useSortedRows(bannedUsers, (bu, key) => {
+    switch (key) {
+      case "user":
+        return bu.userName;
+      case "at":
+        return new Date(bu.banned.bannedAt);
+      case "by":
+        return bu.bannedByName;
+      case "reason":
+        return bu.banned.reason;
+      default:
+        return null;
+    }
+  });
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -115,10 +130,10 @@ export default function BannedUsersTab() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>User</TableHead>
-                <TableHead>Banned At</TableHead>
-                <TableHead>Banned By</TableHead>
-                <TableHead>Reason</TableHead>
+                <SortableHead label="User" column="user" sort={sortedBanned.sort} onSort={sortedBanned.toggle} />
+                <SortableHead label="Banned At" column="at" sort={sortedBanned.sort} onSort={sortedBanned.toggle} />
+                <SortableHead label="Banned By" column="by" sort={sortedBanned.sort} onSort={sortedBanned.toggle} />
+                <SortableHead label="Reason" column="reason" sort={sortedBanned.sort} onSort={sortedBanned.toggle} />
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
@@ -143,7 +158,7 @@ export default function BannedUsersTab() {
                     </TableCell>
                   </TableRow>
                 ))
-              ) : bannedUsers.length === 0 ? (
+              ) : sortedBanned.rows.length === 0 ? (
                 <TableRow>
                   <TableCell
                     colSpan={5}
@@ -153,7 +168,7 @@ export default function BannedUsersTab() {
                   </TableCell>
                 </TableRow>
               ) : (
-                bannedUsers.map((bu) => (
+                sortedBanned.rows.map((bu) => (
                   <TableRow key={bu.banned.userId}>
                     <TableCell>
                       <div>

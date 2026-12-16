@@ -45,6 +45,7 @@ import {
   AlertCircle,
   Eye,
 } from "lucide-react";
+import { SortableHead, useSortedRows } from "@/components/ui/column-sort";
 
 type Recipient = {
   id: string;
@@ -95,6 +96,20 @@ export function CampaignDetail({ campaignId, currentUserId, onBack }: Props) {
   const [rejectReason, setRejectReason] = useState("");
   const [showPreview, setShowPreview] = useState(false);
   const [previewHtml, setPreviewHtml] = useState<string | null>(null);
+  const recipients = useSortedRows(campaign?.recipients ?? [], (recipient, key) => {
+    switch (key) {
+      case "name":
+        return recipient.name;
+      case "email":
+        return recipient.email;
+      case "status":
+        return recipient.status;
+      case "sent":
+        return recipient.sentAt ? new Date(recipient.sentAt) : null;
+      default:
+        return null;
+    }
+  });
 
   const fetchCampaign = async () => {
     setIsLoading(true);
@@ -390,14 +405,14 @@ export function CampaignDetail({ campaignId, currentUserId, onBack }: Props) {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Sent At</TableHead>
+                  <SortableHead label="Name" column="name" sort={recipients.sort} onSort={recipients.toggle} />
+                  <SortableHead label="Email" column="email" sort={recipients.sort} onSort={recipients.toggle} />
+                  <SortableHead label="Status" column="status" sort={recipients.sort} onSort={recipients.toggle} />
+                  <SortableHead label="Sent At" column="sent" sort={recipients.sort} onSort={recipients.toggle} />
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {campaign.recipients.slice(0, 100).map((recipient) => (
+                {recipients.rows.slice(0, 100).map((recipient) => (
                   <TableRow key={recipient.id}>
                     <TableCell className="font-medium">
                       {recipient.name}
