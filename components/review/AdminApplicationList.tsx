@@ -18,6 +18,7 @@ import BulkActions from "./BulkActions";
 import CriteriaBulkAction from "./CriteriaBulkAction";
 import Link from "next/link";
 import { ExternalLink, RefreshCw, AlertCircle, CheckCircle2, Clock, UserCheck, UserX, Users } from "lucide-react";
+import { formatDate } from "@/lib/utils";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { trackLabel } from "@/config/apply";
@@ -144,17 +145,6 @@ export default function AdminApplicationList({
     } else {
       setSelectedIds(applications.map((a) => a.userId));
     }
-  };
-
-  const formatDate = (date: Date | null) => {
-    if (!date) return null;
-    return new Date(date).toLocaleString("en-US", {
-      month: "short",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-      timeZone: "America/Toronto",
-    });
   };
 
   return (
