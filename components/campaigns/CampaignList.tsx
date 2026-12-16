@@ -28,6 +28,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { EMAIL_TEMPLATES } from "@/lib/validations/campaign";
+import { bulkDecisionCreatedByLabel } from "@/lib/bulk-decision-label";
 import { SortableHead, useSortedRows } from "@/components/ui/column-sort";
 import {
   Clock,
@@ -52,6 +53,7 @@ type Campaign = {
   failedCount: number;
   status: string;
   source: string;
+  audienceFilter: string;
   createdById: string | null;
   approvedById: string | null;
   approvedAt: string | null;
@@ -105,9 +107,13 @@ const STATUS_CONFIG: Record<
 
 function senderName(campaign: {
   source: string;
+  audienceFilter?: string;
   createdBy: { name: string } | null;
 }) {
   if (campaign.source === "cron") return "Automated Cron";
+  if (campaign.source === "bulk_decision") {
+    return bulkDecisionCreatedByLabel(campaign.audienceFilter || "");
+  }
   return campaign.createdBy?.name || "Unknown";
 }
 

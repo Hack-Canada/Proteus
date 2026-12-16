@@ -85,14 +85,20 @@ export default function CriteriaConfirmDialog({
 
       let totalSuccess = 0;
       let totalFail = 0;
+      const decisionSessionId = crypto.randomUUID();
 
-      for (const batch of batches) {
+      for (let i = 0; i < batches.length; i++) {
+        const batch = batches[i];
         const res = await fetch("/api/bulk-update-status", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             userIds: batch,
             status: targetAction,
+            decisionSessionId,
+            decisionOrigin: "criteria",
+            criteriaSummary,
+            sessionComplete: i === batches.length - 1,
           }),
         });
 

@@ -9,10 +9,20 @@ import { canSendEmail } from "@/lib/email-switch";
 import { sendAcceptanceEmail, sendRejectionEmail } from "@/lib/ses";
 import { createAuditLog } from "@/lib/db/queries/audit-log";
 import { isAdmin } from "@/lib/utils";
+import {
+  completeBulkDecisionSessionIfExists,
+  finalizeBulkDecisionCampaign,
+  getOrCreateBulkDecisionCampaign,
+  logBulkDecisionRecipient,
+} from "@/lib/bulk-decision-campaign";
 
 const bulkUpdateSchema = z.object({
   userIds: z.array(z.string()).min(1).max(100),
   status: z.enum(["accepted", "rejected", "waitlisted"]),
+  decisionSessionId: z.string().uuid().optional(),
+  decisionOrigin: z.enum(["criteria", "selection"]).optional(),
+  criteriaSummary: z.string().max(500).optional(),
+  sessionComplete: z.boolean().optional(),
 });
 
 export async function POST(
@@ -38,7 +48,9 @@ export async function POST(
       });
     }
 
-    const { userIds, status } = validatedFields.data;
+    const { userIds, status, decisionSessionId, decisionOrigin, criteriaSummary } =
+      validatedFields.data;
+    const sessionComplete = validatedFields.data.sessionComplete !== false;
 
     const eligibleUsers = await db
       .select({
@@ -62,6 +74,13 @@ export async function POST(
       );
 
     if (eligibleUsers.length === 0) {
+      if (
+        decisionSessionId &&
+        sessionComplete &&
+        (status === "accepted" || status === "rejected")
+      ) {
+        await completeBulkDecisionSessionIfExists(decisionSessionId);
+      }
       return NextResponse.json({
         success: false,
         message: "No eligible users found for status update.",
@@ -107,7 +126,17 @@ export async function POST(
     const wantsEmail = status === "accepted" || status === "rejected";
     const emailGate = wantsEmail ? await canSendEmail() : null;
 
+    let campaignId: string | undefined;
     if (wantsEmail && emailGate?.ok) {
+      if (decisionSessionId && decisionOrigin) {
+        campaignId = await getOrCreateBulkDecisionCampaign({
+          sessionId: decisionSessionId,
+          origin: decisionOrigin,
+          status,
+          criteriaSummary,
+          actorId: currentUser.id,
+        });
+      }
       for (const user of eligibleUsers) {
         try {
           const response =
@@ -116,6 +145,16 @@ export async function POST(
               : await sendRejectionEmail(user.name.split(" ")[0], user.email);
           if (response.error) {
             failCount++;
+            if (campaignId) {
+              await logBulkDecisionRecipient({
+                campaignId,
+                user,
+                ok: false,
+                error: response.error,
+              }).catch((logError) => {
+                console.error("Failed to log bulk decision email:", logError);
+              });
+            }
             continue;
           }
           await db
@@ -123,9 +162,34 @@ export async function POST(
             .set({ decisionEmailSent: true })
             .where(eq(users.id, user.id));
           successCount++;
-        } catch {
+          if (campaignId) {
+            await logBulkDecisionRecipient({ campaignId, user, ok: true }).catch(
+              (logError) => {
+                console.error("Failed to log bulk decision email:", logError);
+              },
+            );
+          }
+        } catch (error) {
           failCount++;
+          if (campaignId) {
+            await logBulkDecisionRecipient({
+              campaignId,
+              user,
+              ok: false,
+              error: error instanceof Error ? error.message : "Email could not be sent.",
+            }).catch((logError) => {
+              console.error("Failed to log bulk decision email:", logError);
+            });
+          }
         }
+      }
+      if (campaignId) {
+        await finalizeBulkDecisionCampaign({
+          campaignId,
+          sentDelta: successCount,
+          failedDelta: failCount,
+          sessionComplete,
+        });
       }
     } else {
       successCount = eligibleUsers.length;
@@ -138,7 +202,7 @@ export async function POST(
           ? " No emails were sent, so these statuses can still be changed. Turn the email switch on and set the status again to send them."
           : ""
       }`,
-      data: { successCount, failCount, total: eligibleUsers.length },
+      data: { successCount, failCount, total: eligibleUsers.length, campaignId },
     });
   } catch (error) {
     console.error("Error in bulk status update:", error);

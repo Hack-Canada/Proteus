@@ -14,6 +14,7 @@ import {
   readMeta,
   readValueDiff,
 } from "@/components/logs/diff-values";
+import { bulkDecisionCreatedByLabel } from "@/lib/bulk-decision-label";
 
 export type ApplicationActivityEvent = {
   id: string;
@@ -172,6 +173,7 @@ export async function getApplicationActivity(input: {
           title: emailCampaigns.name,
           subject: emailCampaigns.subject,
           source: emailCampaigns.source,
+          audienceFilter: emailCampaigns.audienceFilter,
           actorId: emailCampaigns.createdById,
           actorName: users.name,
         })
@@ -238,7 +240,11 @@ export async function getApplicationActivity(input: {
         summary: emailActivityLabel(email.status, email.title, email.subject),
         actorId: email.actorId,
         actorName:
-          email.source === "cron" ? "Automated Cron" : actorName(email.actorName),
+          email.source === "cron"
+            ? "Automated Cron"
+            : email.source === "bulk_decision"
+              ? bulkDecisionCreatedByLabel(email.audienceFilter)
+              : actorName(email.actorName),
       });
     }
 

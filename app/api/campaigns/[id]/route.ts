@@ -224,11 +224,14 @@ export async function DELETE(
       );
     }
 
-    if (existingCampaign.source === "cron") {
+    if (existingCampaign.source === "cron" || existingCampaign.source === "bulk_decision") {
       return NextResponse.json(
         {
           success: false,
-          message: "Automated cron campaigns cannot be deleted",
+          message:
+            existingCampaign.source === "cron"
+              ? "Automated cron campaigns cannot be deleted"
+              : "Bulk decision campaigns cannot be deleted",
         },
         { status: 400 },
       );

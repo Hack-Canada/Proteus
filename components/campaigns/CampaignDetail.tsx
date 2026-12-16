@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/table";
 import { SendProgress } from "./SendProgress";
 import { EMAIL_TEMPLATES } from "@/lib/validations/campaign";
+import { bulkDecisionCreatedByLabel } from "@/lib/bulk-decision-label";
 import { applyEmailTokens } from "@/lib/emails/template-tokens";
 import { EmailTokenLegend } from "@/components/Emails/EmailTokenLegend";
 import {
@@ -287,7 +288,9 @@ export function CampaignDetail({ campaignId, currentUserId, onBack }: Props) {
               <p className="font-medium">
                 {campaign.source === "cron"
                   ? "Automated Cron"
-                  : campaign.createdBy?.name || "Unknown"}
+                  : campaign.source === "bulk_decision"
+                    ? bulkDecisionCreatedByLabel(campaign.audienceFilter)
+                    : campaign.createdBy?.name || "Unknown"}
               </p>
               <p className="text-xs text-muted-foreground">
                 {formatDate(campaign.createdAt)}

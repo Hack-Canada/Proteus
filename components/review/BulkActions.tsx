@@ -33,21 +33,45 @@ const BulkActions = ({ selectedIds, onClear }: Props) => {
 
     startTransition(async () => {
       try {
-        const res = await fetch("/api/bulk-update-status", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ userIds: selectedIds, status }),
-        });
-
-        const data = await res.json();
-
-        if (data.success) {
-          toast.success(data.message);
-          onClear();
-          router.refresh();
-        } else {
-          toast.error(data.message);
+        const batches: string[][] = [];
+        for (let i = 0; i < selectedIds.length; i += 100) {
+          batches.push(selectedIds.slice(i, i + 100));
         }
+        const decisionSessionId = crypto.randomUUID();
+        let totalSuccess = 0;
+        let totalFail = 0;
+        let lastMessage = "";
+
+        for (let i = 0; i < batches.length; i++) {
+          const res = await fetch("/api/bulk-update-status", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              userIds: batches[i],
+              status,
+              decisionSessionId,
+              decisionOrigin: "selection",
+              sessionComplete: i === batches.length - 1,
+            }),
+          });
+          const data = await res.json();
+          if (data.success && data.data) {
+            totalSuccess += data.data.successCount || 0;
+            totalFail += data.data.failCount || 0;
+            lastMessage = data.message || lastMessage;
+          } else {
+            toast.error(data.message || "Failed to perform bulk update.");
+            return;
+          }
+        }
+
+        toast.success(
+          batches.length === 1
+            ? lastMessage
+            : `Bulk update complete. ${totalSuccess} updated successfully${totalFail > 0 ? `, ${totalFail} email(s) failed` : ""}.`,
+        );
+        onClear();
+        router.refresh();
       } catch {
         toast.error("Failed to perform bulk update.");
       }
