@@ -8,6 +8,8 @@ import PageBanner from "@/components/PageBanner";
 import UserActions from "@/components/UserActions";
 import UserInfo from "@/components/UserInfo";
 import UserReviewHistory from "@/components/UserReviewHistory";
+import ApplicationActivity from "@/components/ApplicationActivity";
+import { getUserActivity } from "@/data/application-activity";
 import { getUserById } from "@/data/user";
 import { getTeamForUser } from "@/data/teams";
 import { db } from "@/lib/db";
@@ -53,6 +55,12 @@ const UserPage = async (
     return null;
   }
 
+  const activity = await getUserActivity({
+    userId: user.id,
+    email: user.email,
+    name: user.name,
+  });
+
   return (
     <Container className="space-y-6 md:space-y-8">
       <PageBanner
@@ -68,6 +76,7 @@ const UserPage = async (
             checkedIn={checkedInRows.length > 0}
             rsvpDetails={rsvpRows[0] ?? null}
           />
+          <ApplicationActivity events={activity} />
           <UserReviewHistory userId={user.id} />
         </div>
         {user && (

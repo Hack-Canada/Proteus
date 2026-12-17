@@ -637,3 +637,15 @@ export const portalSettings = pgTable("portalSettings", {
 });
 
 export type PortalSetting = typeof portalSettings.$inferSelect;
+
+export const acceptanceGrants = pgTable("acceptanceGrant", {
+  email: text("email").primaryKey(),
+  reason: text("reason").notNull(),
+  consumedAt: timestamp("consumedAt"),
+  userId: text("userId").references(() => users.id, { onDelete: "set null" }),
+  createdAt: timestamp("createdAt")
+    .notNull()
+    .default(sql`CURRENT_TIMESTAMP`),
+});
+
+export type AcceptanceGrant = typeof acceptanceGrants.$inferSelect;

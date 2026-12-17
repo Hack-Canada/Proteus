@@ -1,5 +1,6 @@
 import { UserSearch } from "@/components/search/UserSearch";
 import DownloadOptions from "@/components/DownloadOptions";
+import { GrantAcceptanceButton } from "@/components/users/GrantAcceptanceDialog";
 
 export const UsersSearchControls = () => {
   return (
@@ -8,7 +9,8 @@ export const UsersSearchControls = () => {
         <div className="w-full flex-1">
           <UserSearch />
         </div>
-        <div className="w-full shrink-0 lg:w-auto">
+        <div className="flex w-full shrink-0 items-start gap-3 lg:w-auto">
+          <GrantAcceptanceButton />
           <DownloadOptions entity="users" />
         </div>
       </div>

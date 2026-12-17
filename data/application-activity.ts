@@ -103,13 +103,39 @@ function selfCheck() {
 
 selfCheck();
 
+export async function getUserActivity(input: {
+  userId: string;
+  email: string;
+  name: string;
+}) {
+  return loadActivity({
+    userId: input.userId,
+    email: input.email,
+    applicationId: null,
+    applicantName: input.name,
+    createdAt: null,
+  });
+}
+
 export async function getApplicationActivity(input: {
   userId: string;
   applicationId: string;
   applicantName: string;
   createdAt: Date;
+  email: string;
 }): Promise<ApplicationActivityEvent[]> {
-  const { userId, applicationId, applicantName, createdAt } = input;
+  return loadActivity(input);
+}
+
+async function loadActivity(input: {
+  userId: string;
+  email: string;
+  applicationId: string | null;
+  applicantName: string;
+  createdAt: Date | null;
+}): Promise<ApplicationActivityEvent[]> {
+  const { userId, email, applicationId, applicantName, createdAt } = input;
+  const grantEmail = email.trim().toLowerCase();
 
   try {
     const [logs, reviews, emails, rsvpRow, userRow] = await Promise.all([
@@ -143,7 +169,7 @@ export async function getApplicationActivity(input: {
             and(
               eq(auditLogs.entityType, "hackerApplication"),
               or(
-                eq(auditLogs.entityId, applicationId),
+                applicationId ? eq(auditLogs.entityId, applicationId) : undefined,
                 eq(auditLogs.entityId, userId),
               ),
             ),
@@ -151,20 +177,26 @@ export async function getApplicationActivity(input: {
               eq(auditLogs.entityType, "bulk-status-update"),
               ilike(auditLogs.entityId, likeId(userId)),
             ),
+            and(
+              eq(auditLogs.entityType, "acceptanceGrant"),
+              eq(auditLogs.entityId, grantEmail),
+            ),
           ),
         )
         .orderBy(desc(auditLogs.createdAt)),
-      db
-        .select({
-          id: applicationReviews.id,
-          rating: applicationReviews.rating,
-          createdAt: applicationReviews.createdAt,
-          actorId: users.id,
-          actorName: users.name,
-        })
-        .from(applicationReviews)
-        .innerJoin(users, eq(users.id, applicationReviews.reviewerId))
-        .where(eq(applicationReviews.applicationId, applicationId)),
+      applicationId
+        ? db
+            .select({
+              id: applicationReviews.id,
+              rating: applicationReviews.rating,
+              createdAt: applicationReviews.createdAt,
+              actorId: users.id,
+              actorName: users.name,
+            })
+            .from(applicationReviews)
+            .innerJoin(users, eq(users.id, applicationReviews.reviewerId))
+            .where(eq(applicationReviews.applicationId, applicationId))
+        : Promise.resolve([]),
       db
         .select({
           id: emailCampaignRecipients.id,
@@ -201,15 +233,16 @@ export async function getApplicationActivity(input: {
         .limit(1),
     ]);
 
-    const events: ApplicationActivityEvent[] = [
-      {
+    const events: ApplicationActivityEvent[] = [];
+    if (applicationId && createdAt) {
+      events.push({
         id: `created-${applicationId}`,
         at: createdAt,
         summary: "Application created",
         actorId: userId,
         actorName: actorName(applicantName),
-      },
-    ];
+      });
+    }
 
     for (const log of logs) {
       events.push({

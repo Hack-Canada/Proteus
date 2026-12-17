@@ -32,3 +32,18 @@ export function ensureDecisionEmailColumn() {
   `);
   return decisionEmailColumn;
 }
+
+let acceptanceGrantTable: Promise<unknown> | null = null;
+
+export function ensureAcceptanceGrantTable() {
+  acceptanceGrantTable ??= db.execute(sql`
+    CREATE TABLE IF NOT EXISTS "acceptanceGrant" (
+      "email" text PRIMARY KEY NOT NULL,
+      "reason" text NOT NULL,
+      "consumedAt" timestamp,
+      "userId" text REFERENCES "user"("id") ON DELETE SET NULL,
+      "createdAt" timestamp DEFAULT CURRENT_TIMESTAMP NOT NULL
+    )
+  `);
+  return acceptanceGrantTable;
+}

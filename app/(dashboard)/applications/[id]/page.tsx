@@ -56,6 +56,7 @@ const HackerPage = async (
         `${hacker.firstName || ""} ${hacker.lastName || ""}`.trim() ||
         "Applicant",
       createdAt: hacker.createdAt,
+      email: hackerUser.email,
     }),
   ]);
   const ownReview = reviews?.find(
