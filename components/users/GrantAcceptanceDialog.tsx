@@ -91,9 +91,16 @@ export function GrantAcceptanceButton() {
 
   return (
     <>
-      <Button type="button" variant="outline" onClick={() => setOpen(true)}>
-        Grant acceptance
-      </Button>
+      <div className="rounded-xl border bg-card p-6 shadow-sm">
+        <h3 className="text-lg font-semibold text-foreground">Grant acceptance</h3>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Accept referrals and CTF finishers by email, including people who have
+          not applied.
+        </p>
+        <Button type="button" className="mt-4 w-full" onClick={() => setOpen(true)}>
+          Grant acceptance
+        </Button>
+      </div>
       <Dialog open={open} onOpenChange={close}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
