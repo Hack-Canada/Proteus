@@ -35,14 +35,6 @@ import {
 } from "@/lib/validations/schedule";
 import type { Schedule } from "@/lib/db/schema";
 
-const EVENT_TYPES = [
-  { value: "general", label: "General" },
-  { value: "meals", label: "Meals" },
-  { value: "ceremonies", label: "Ceremonies" },
-  { value: "workshops", label: "Workshops" },
-  { value: "fun", label: "Fun" },
-] as const;
-
 function toLocalDatetimeString(date: Date | string): string {
   const d = new Date(date);
   const offset = d.getTimezoneOffset();
@@ -199,9 +191,9 @@ export default function ScheduleFormDialog({
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {EVENT_TYPES.map((t) => (
-                          <SelectItem key={t.value} value={t.value}>
-                            {t.label}
+                        {scheduleEventSchema.shape.type.options.map((type) => (
+                          <SelectItem key={type} value={type}>
+                            {type.charAt(0).toUpperCase() + type.slice(1)}
                           </SelectItem>
                         ))}
                       </SelectContent>

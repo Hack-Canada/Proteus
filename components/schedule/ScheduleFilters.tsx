@@ -12,8 +12,8 @@ import {
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Search, X } from "lucide-react";
+import { scheduleEventSchema } from "@/lib/validations/schedule";
 
-const EVENT_TYPES = ["general", "meals", "ceremonies", "workshops", "fun"];
 const DAYS = ["friday", "saturday", "sunday"];
 
 export default function ScheduleFilters() {
@@ -87,7 +87,7 @@ export default function ScheduleFilters() {
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="all">All Types</SelectItem>
-          {EVENT_TYPES.map((type) => (
+          {scheduleEventSchema.shape.type.options.map((type) => (
             <SelectItem key={type} value={type}>
               {type.charAt(0).toUpperCase() + type.slice(1)}
             </SelectItem>
