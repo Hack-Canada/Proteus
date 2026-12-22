@@ -7,7 +7,8 @@ import Container from "@/components/Container";
 import PageBanner from "@/components/PageBanner";
 import PaginationControls from "@/components/PaginationControls";
 import CountCard from "@/components/CountCard";
-import { getRsvps, getNumRsvps, getRsvpStats } from "@/data/rsvps";
+import { getRsvps, getNumRsvps, getRsvpStats, getRsvpPipeline } from "@/data/rsvps";
+import { RSVP_SOON_DAYS } from "@/lib/rsvp-window";
 import { emailVerifiedParam } from "@/lib/email-verified";
 import { isAdmin } from "@/lib/utils";
 import { redirect } from "next/navigation";
@@ -20,6 +21,8 @@ import DietaryInsights from "@/components/rsvp/DietaryInsights";
 interface RsvpPageProps {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }
+
+const pipelineCard = "py-6 md:py-8 xl:py-8";
 
 export default async function RsvpPage(props: RsvpPageProps) {
   const user = await getCurrentUser();
@@ -46,10 +49,11 @@ export default async function RsvpPage(props: RsvpPageProps) {
     emailVerified,
   };
 
-  const [rsvps, totalRsvps, stats] = await Promise.all([
+  const [rsvps, totalRsvps, stats, pipeline] = await Promise.all([
     getRsvps(offset, filters, sort, order),
     getNumRsvps(filters),
     getRsvpStats(),
+    getRsvpPipeline(),
   ]);
 
   const params = new URLSearchParams();
@@ -66,6 +70,23 @@ export default async function RsvpPage(props: RsvpPageProps) {
         heading="RSVP Management"
         subheading="View and manage hackathon RSVPs, dietary restrictions, and t-shirt sizes."
       />
+
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-5">
+        <CountCard className={pipelineCard} label="Accepted" count={pipeline.accepted} />
+        <CountCard className={pipelineCard} label="Emails sent" count={pipeline.emailsSent} />
+        <CountCard className={pipelineCard} label="Email not sent" count={pipeline.emailNotSent} />
+        <CountCard className={pipelineCard} label="RSVP'd" count={pipeline.rsvped} />
+        <CountCard className={pipelineCard} label="No response" count={pipeline.noResponse} />
+        <CountCard className={pipelineCard} label="Still open" count={pipeline.stillOpen} />
+        <CountCard
+          className={pipelineCard}
+          label={`Expiring within ${RSVP_SOON_DAYS} days`}
+          count={pipeline.expiringSoon}
+        />
+        <CountCard className={pipelineCard} label="RSVP expired" count={pipeline.expired} />
+        <CountCard className={pipelineCard} label="Cancelled" count={pipeline.cancelled} />
+        <CountCard className={pipelineCard} label="Reminders sent" count={pipeline.remindersSent} />
+      </div>
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-5">
         <CountCard label="Total RSVPs" count={stats.total} />

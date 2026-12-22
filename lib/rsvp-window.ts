@@ -21,6 +21,16 @@ export function rsvpDaysLeft(acceptedAt: Date, now = new Date()) {
   return torontoDayIndex(acceptedAt) + RSVP_WINDOW_DAYS - torontoDayIndex(now);
 }
 
+/** Reminder emails start when 2 days remain, so that is also the "coming days" window. */
+export const RSVP_SOON_DAYS = 2;
+
+export function rsvpWindowStatus(acceptedAt: Date, now = new Date()) {
+  const left = rsvpDaysLeft(acceptedAt, now);
+  if (left < 0) return "expired" as const;
+  if (left <= RSVP_SOON_DAYS) return "soon" as const;
+  return "open" as const;
+}
+
 /** First acceptance email starts the clock. A later resend does not. */
 export function rsvpClockOnAcceptanceSend(input: {
   decisionEmailSent: boolean | null;
@@ -78,6 +88,16 @@ function selfCheck() {
   }
   const twoDaysLeft = new Date("2026-12-17T17:00:00.000Z");
   if (rsvpDaysLeft(accepted, twoDaysLeft) !== 2) throw new Error("rsvp reminder day");
+  if (rsvpWindowStatus(accepted, twoDaysLeft) !== "soon") throw new Error("rsvp soon");
+  if (rsvpWindowStatus(accepted, new Date("2026-12-19T17:00:00.000Z")) !== "soon") {
+    throw new Error("rsvp due today");
+  }
+  if (rsvpWindowStatus(accepted, new Date("2026-12-16T17:00:00.000Z")) !== "open") {
+    throw new Error("rsvp still open");
+  }
+  if (rsvpWindowStatus(accepted, new Date("2026-12-20T17:00:00.000Z")) !== "expired") {
+    throw new Error("rsvp expired");
+  }
   if (!rsvpReminderDue(accepted, null, twoDaysLeft)) throw new Error("rsvp reminder due");
   if (rsvpReminderDue(accepted, twoDaysLeft, twoDaysLeft)) {
     throw new Error("rsvp reminder already sent");

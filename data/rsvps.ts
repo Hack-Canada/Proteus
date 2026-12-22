@@ -1,8 +1,9 @@
 import { RESULTS_PER_PAGE } from "@/lib/constants";
 import { db } from "@/lib/db";
 import { rsvp, users } from "@/lib/db/schema";
-import { and, asc, count, desc, eq, ilike, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, inArray } from "drizzle-orm";
 import { emailVerifiedWhere } from "@/lib/email-verified";
+import { rsvpWindowStatus } from "@/lib/rsvp-window";
 
 export type RsvpListFilters = {
   name?: string;
@@ -95,6 +96,66 @@ export const getNumRsvps = async (filters?: RsvpListFilters) => {
   } catch (error) {
     console.log("Error fetching number of RSVPs", error);
     return 0;
+  }
+};
+
+export const getRsvpPipeline = async () => {
+  const empty = {
+    accepted: 0,
+    emailsSent: 0,
+    emailNotSent: 0,
+    rsvped: 0,
+    noResponse: 0,
+    stillOpen: 0,
+    expiringSoon: 0,
+    expired: 0,
+    cancelled: 0,
+    remindersSent: 0,
+  };
+
+  try {
+    const [people, rsvpRows] = await Promise.all([
+      db
+        .select({
+          id: users.id,
+          status: users.applicationStatus,
+          decisionEmailSent: users.decisionEmailSent,
+          acceptedAt: users.acceptedAt,
+          rsvpReminderSentAt: users.rsvpReminderSentAt,
+        })
+        .from(users)
+        .where(inArray(users.applicationStatus, ["accepted", "cancelled"])),
+      db.select({ userId: rsvp.userId }).from(rsvp),
+    ]);
+
+    const rsvpedIds = new Set(rsvpRows.map((row) => row.userId));
+    const now = new Date();
+    const counts = { ...empty, rsvped: rsvpRows.length };
+
+    for (const person of people) {
+      if (person.status === "cancelled") {
+        counts.cancelled++;
+        continue;
+      }
+
+      counts.accepted++;
+      if (person.decisionEmailSent === true) counts.emailsSent++;
+      else counts.emailNotSent++;
+      if (person.rsvpReminderSentAt) counts.remindersSent++;
+      if (rsvpedIds.has(person.id)) continue;
+
+      counts.noResponse++;
+      if (!person.acceptedAt) continue;
+      const window = rsvpWindowStatus(person.acceptedAt, now);
+      if (window === "expired") counts.expired++;
+      else if (window === "soon") counts.expiringSoon++;
+      else counts.stillOpen++;
+    }
+
+    return counts;
+  } catch (error) {
+    console.log("Error fetching RSVP pipeline", error);
+    return empty;
   }
 };
 
