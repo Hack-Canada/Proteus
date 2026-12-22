@@ -71,6 +71,12 @@ const EVENT_COLORS: Record<
     border: "border-rose-300 dark:border-rose-700",
     text: "text-rose-900 dark:text-rose-100",
   },
+  events: {
+    bg: "bg-orange-100 dark:bg-orange-900/40",
+    hover: "hover:bg-orange-200 dark:hover:bg-orange-800/50",
+    border: "border-orange-300 dark:border-orange-700",
+    text: "text-orange-900 dark:text-orange-100",
+  },
 };
 
 // --- Types ---

@@ -32,6 +32,7 @@ const typeBadgeColors: Record<string, string> = {
   ceremonies: "bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300",
   workshops: "bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300",
   fun: "bg-pink-100 text-pink-800 dark:bg-pink-900/30 dark:text-pink-300",
+  events: "bg-cyan-100 text-cyan-800 dark:bg-cyan-900/30 dark:text-cyan-300",
 };
 
 function formatDateTime(date: Date | string) {
