@@ -91,6 +91,7 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ userId:
       "mentor",
       "volunteer",
       "judge",
+      "sponsor",
       "unassigned",
     ];
 

@@ -29,6 +29,7 @@ const ROLES: UserRole[] = [
   "mentor",
   "volunteer",
   "judge",
+  "sponsor",
   "unassigned",
 ];
 

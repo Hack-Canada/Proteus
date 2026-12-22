@@ -22,6 +22,7 @@ const roles = [
   { value: "mentor", label: "Mentor" },
   { value: "volunteer", label: "Volunteer" },
   { value: "judge", label: "Judge" },
+  { value: "sponsor", label: "Sponsor" },
   { value: "admin", label: "Admin" },
   { value: "organizer", label: "Organizer" },
 ] as const;

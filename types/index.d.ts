@@ -25,7 +25,8 @@ declare global {
     | "unassigned"
     | "mentor"
     | "volunteer"
-    | "judge";
+    | "judge"
+    | "sponsor";
 
   type SubmissionStatus = "draft" | "submitted";
 

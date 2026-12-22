@@ -18,7 +18,7 @@ const RoleManagementPage = async () => {
 
   const [organizers, specialRoles] = await Promise.all([
     getAdminsAndOrganizers(),
-    getUsersByRoles(["mentor", "volunteer", "judge"]),
+    getUsersByRoles(["mentor", "volunteer", "judge", "sponsor"]),
   ]);
 
   const orgUsers = organizers.map((user) => ({
@@ -38,7 +38,7 @@ const RoleManagementPage = async () => {
       <PageBanner
         heading="Role Management"
         className="mb-4 md:mb-8"
-        subheading="Get an overview of all users with special roles. Manage admins, organizers, mentors, volunteers, and judges."
+        subheading="Get an overview of all users with special roles. Manage admins, organizers, mentors, volunteers, judges, and sponsors."
       />
 
       <section className="space-y-4">
@@ -51,7 +51,7 @@ const RoleManagementPage = async () => {
       {specialUsers.length > 0 && (
         <section className="space-y-4">
           <h2 className="text-lg font-bold text-foreground">
-            Mentors, Volunteers & Judges ({specialUsers.length})
+            Mentors, Volunteers, Judges & Sponsors ({specialUsers.length})
           </h2>
           <AdminUsersTable users={specialUsers} />
         </section>
@@ -60,10 +60,10 @@ const RoleManagementPage = async () => {
       {specialUsers.length === 0 && (
         <section className="space-y-4">
           <h2 className="text-lg font-bold text-foreground">
-            Mentors, Volunteers & Judges
+            Mentors, Volunteers, Judges & Sponsors
           </h2>
           <div className="rounded-lg border p-8 text-center text-muted-foreground">
-            No users with mentor, volunteer, or judge roles found.
+            No users with mentor, volunteer, judge, or sponsor roles found.
           </div>
         </section>
       )}
