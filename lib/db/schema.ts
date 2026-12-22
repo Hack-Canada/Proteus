@@ -649,3 +649,25 @@ export const acceptanceGrants = pgTable("acceptanceGrant", {
 });
 
 export type AcceptanceGrant = typeof acceptanceGrants.$inferSelect;
+
+export const walletPasses = pgTable("walletPass", {
+  id: text("id")
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID()),
+  userId: text("userId")
+    .notNull()
+    .unique()
+    .references(() => users.id, { onDelete: "cascade" }),
+  design: text("design").notNull(),
+  serialNumber: text("serialNumber"),
+  shareUrl: text("shareUrl"),
+  status: text("status").notNull().default("pending"),
+  createdAt: timestamp("createdAt")
+    .notNull()
+    .default(sql`CURRENT_TIMESTAMP`),
+  updatedAt: timestamp("updatedAt")
+    .notNull()
+    .default(sql`CURRENT_TIMESTAMP`),
+});
+
+export type WalletPass = typeof walletPasses.$inferSelect;
