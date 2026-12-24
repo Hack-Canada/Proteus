@@ -1,10 +1,11 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/auth";
 import { isAdmin } from "@/lib/utils";
 import { db } from "@/lib/db";
 import { pointsTransactions, userBalance, users } from "@/lib/db/schema";
 import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
+import { syncWalletPoints } from "@/lib/wallet-points";
 
 const adjustSchema = z.object({
   userId: z.string().min(1, "User ID is required"),
@@ -75,6 +76,7 @@ export async function POST(req: NextRequest) {
         });
     });
 
+    after(() => syncWalletPoints(userId));
     return NextResponse.json({
       success: true,
       message: `Successfully ${points > 0 ? "added" : "removed"} ${Math.abs(points)} points ${points > 0 ? "to" : "from"} ${targetUser.name}`,

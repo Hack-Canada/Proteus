@@ -1,10 +1,11 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/auth";
 
 import { db } from "@/lib/db";
 import { pointsTransactions, userBalance } from "@/lib/db/schema";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
+import { syncWalletPoints } from "@/lib/wallet-points";
 
 const transactionSchema = z.object({
 	userId: z.string(),
@@ -63,6 +64,7 @@ export async function POST(req: NextRequest) {
 				});
 		});
 
+		after(() => syncWalletPoints(data.userId));
 		return NextResponse.json({
 			success: true,
 			message: "Point transaction successful",

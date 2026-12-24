@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/auth";
 import { isAdmin } from "@/lib/utils";
 import { db } from "@/lib/db";
@@ -9,6 +9,7 @@ import {
 } from "@/lib/db/schema";
 import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
+import { syncWalletPoints } from "@/lib/wallet-points";
 import { getTransactionById, type PointsTransactionMetadata } from "@/data/points-admin";
 
 const undoSchema = z.object({
@@ -92,6 +93,7 @@ export async function POST(req: NextRequest) {
       }
     });
 
+    after(() => syncWalletPoints(transaction.userId));
     return NextResponse.json({
       success: true,
       message: `Successfully reversed ${Math.abs(transaction.points)} points${deleteRelated ? " and deleted related record" : ""}`,
