@@ -342,14 +342,14 @@ export default function AdminApplicationList({
                   <TableCell
                     className={`py-4 text-center ${getRatingColor(application.averageRating)}`}
                   >
-                    {application.averageRating
+                    {application.averageRating != null
                       ? (application.averageRating / 100).toFixed(1)
                       : "N/A"}
                   </TableCell>
                   <TableCell
                     className={`py-4 text-center ${getRatingColor(application.normalizedAvgRating)}`}
                   >
-                    {application.normalizedAvgRating
+                    {application.normalizedAvgRating != null
                       ? (application.normalizedAvgRating / 100).toFixed(1)
                       : "—"}
                   </TableCell>
