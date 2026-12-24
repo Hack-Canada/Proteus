@@ -83,6 +83,8 @@ export const profiles = pgTable("profile", {
     .references(() => users.id, { onDelete: "cascade" }),
   bio: text("bio"),
   hobbies: text("hobbies"),
+  skills: text("skills").array(),
+  askMeAbout: text("askMeAbout"),
   createdAt: timestamp("createdAt")
     .notNull()
     .default(sql`CURRENT_TIMESTAMP`),

@@ -1,6 +1,6 @@
 import { RESULTS_PER_PAGE } from "@/lib/constants";
 import { db, ensureDecisionEmailColumn } from "@/lib/db";
-import { users, accounts } from "@/lib/db/schema";
+import { users, accounts, profiles, profileIntegrations } from "@/lib/db/schema";
 import { and, asc, count, desc, eq, ilike, or } from "drizzle-orm";
 import { emailVerifiedWhere } from "@/lib/email-verified";
 
@@ -219,4 +219,23 @@ export const getNumUsersSearch = async (
     console.log("Error fetching number of users", error);
     return 0;
   }
+};
+
+// The hacker's public profile from the portal. Null when they haven't made one.
+export const getUserProfile = async (userId: string) => {
+  const [profile] = await db
+    .select()
+    .from(profiles)
+    .where(eq(profiles.userId, userId));
+  if (!profile) return null;
+
+  const links = await db
+    .select({
+      platform: profileIntegrations.platform,
+      url: profileIntegrations.url,
+    })
+    .from(profileIntegrations)
+    .where(eq(profileIntegrations.profileId, profile.id));
+
+  return { ...profile, links };
 };

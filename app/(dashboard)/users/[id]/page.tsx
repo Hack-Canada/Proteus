@@ -7,6 +7,7 @@ import Container from "@/components/Container";
 import PageBanner from "@/components/PageBanner";
 import UserActions from "@/components/UserActions";
 import UserInfo from "@/components/UserInfo";
+import UserProfile from "@/components/UserProfile";
 import UserReviewHistory from "@/components/UserReviewHistory";
 import ApplicationActivity from "@/components/ApplicationActivity";
 import { getUserActivity } from "@/data/application-activity";
@@ -76,6 +77,7 @@ const UserPage = async (
             checkedIn={checkedInRows.length > 0}
             rsvpDetails={rsvpRows[0] ?? null}
           />
+          <UserProfile userId={user.id} />
           <ApplicationActivity events={activity} />
           <UserReviewHistory userId={user.id} />
         </div>
