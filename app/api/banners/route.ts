@@ -66,6 +66,7 @@ export async function POST(
       linkUrl: validation.data.linkUrl || null,
       linkText: validation.data.linkText || null,
       expiresAt: validation.data.expiresAt || null,
+      audience: validation.data.audience ?? [],
     };
 
     const created = await createBanner(data);

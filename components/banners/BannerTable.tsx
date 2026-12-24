@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/dialog";
 import BannerFormDialog from "./BannerFormDialog";
 import type { Banner } from "@/lib/db/schema";
+import { formatBannerAudience } from "@/lib/validations/banner";
 import { cn } from "@/lib/utils";
 import { SortableHead, useSortedRows } from "@/components/ui/column-sort";
 
@@ -89,6 +90,8 @@ export default function BannerTable({ banners }: BannerTableProps) {
         return banner.message;
       case "link":
         return banner.linkUrl;
+      case "audience":
+        return formatBannerAudience(banner.audience);
       case "status":
         return getStatus(banner).label;
       case "expires":
@@ -138,6 +141,7 @@ export default function BannerTable({ banners }: BannerTableProps) {
               <SortableHead label="Type" column="type" sort={sorted.sort} onSort={sorted.toggle} />
               <SortableHead label="Message" column="message" sort={sorted.sort} onSort={sorted.toggle} className="max-w-md" />
               <SortableHead label="Link" column="link" sort={sorted.sort} onSort={sorted.toggle} />
+              <SortableHead label="Audience" column="audience" sort={sorted.sort} onSort={sorted.toggle} />
               <SortableHead label="Status" column="status" sort={sorted.sort} onSort={sorted.toggle} />
               <SortableHead label="Expires" column="expires" sort={sorted.sort} onSort={sorted.toggle} />
               <TableHead className="text-right">Actions</TableHead>
@@ -147,7 +151,7 @@ export default function BannerTable({ banners }: BannerTableProps) {
             {sorted.rows.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={6}
+                  colSpan={7}
                   className="py-12 text-center text-muted-foreground"
                 >
                   No banners found. Create your first banner to get started.
@@ -186,6 +190,9 @@ export default function BannerTable({ banners }: BannerTableProps) {
                       ) : (
                         <span className="text-muted-foreground">—</span>
                       )}
+                    </TableCell>
+                    <TableCell className="max-w-[14rem] text-sm text-muted-foreground">
+                      {formatBannerAudience(banner.audience)}
                     </TableCell>
                     <TableCell>
                       <span

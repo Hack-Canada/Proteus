@@ -73,6 +73,7 @@ export async function PATCH(
         type: existing.type,
         message: existing.message,
         isActive: existing.isActive,
+        audience: existing.audience,
       },
       newValue: data,
       metadata: {
@@ -129,6 +130,7 @@ export async function DELETE(
         type: existing.type,
         message: existing.message,
         isActive: existing.isActive,
+        audience: existing.audience,
       },
       metadata: {
         description: `${user.name || user.email} deleted banner "${existing.message.slice(0, 50)}${existing.message.length > 50 ? "..." : ""}"`,

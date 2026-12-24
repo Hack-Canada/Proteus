@@ -478,6 +478,11 @@ export const banners = pgTable("banner", {
   linkUrl: text("linkUrl"),
   isActive: boolean("isActive").notNull().default(true),
   expiresAt: timestamp("expiresAt"),
+  // Empty means everyone. Otherwise the visitor must match any listed audience.
+  audience: text("audience")
+    .array()
+    .notNull()
+    .default(sql`'{}'`),
   createdAt: timestamp("createdAt")
     .notNull()
     .default(sql`CURRENT_TIMESTAMP`),

@@ -32,7 +32,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { bannerSchema, type BannerInput } from "@/lib/validations/banner";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  BANNER_AUDIENCE_GROUPS,
+  bannerSchema,
+  type BannerInput,
+} from "@/lib/validations/banner";
 import type { Banner } from "@/lib/db/schema";
 
 const BANNER_TYPES = [
@@ -61,6 +66,7 @@ const EMPTY_VALUES: BannerInput = {
   linkUrl: "",
   isActive: true,
   expiresAt: null,
+  audience: [],
 };
 
 function bannerToFormValues(banner: Banner): BannerInput {
@@ -71,6 +77,7 @@ function bannerToFormValues(banner: Banner): BannerInput {
     linkUrl: banner.linkUrl ?? "",
     isActive: banner.isActive,
     expiresAt: banner.expiresAt ? new Date(banner.expiresAt) : null,
+    audience: banner.audience ?? [],
   };
 }
 
@@ -250,6 +257,58 @@ export default function BannerFormDialog({
                 )}
               />
             </div>
+
+            <FormField
+              control={form.control}
+              name="audience"
+              render={({ field }) => {
+                const selected = field.value ?? [];
+                return (
+                  <FormItem>
+                    <FormLabel>Audience</FormLabel>
+                    <FormDescription className="text-xs">
+                      Shown to anyone matching any selected group. Leave empty
+                      for everyone.
+                    </FormDescription>
+                    <div className="space-y-3 rounded-lg border p-3">
+                      {BANNER_AUDIENCE_GROUPS.map((group) => (
+                        <div key={group.label} className="space-y-2">
+                          <p className="text-xs font-medium text-muted-foreground">
+                            {group.label}
+                          </p>
+                          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                            {group.options.map((option) => {
+                              const checked = selected.includes(option.value);
+                              return (
+                                <label
+                                  key={option.value}
+                                  className="flex items-center gap-2 text-sm"
+                                >
+                                  <Checkbox
+                                    checked={checked}
+                                    onCheckedChange={(next) => {
+                                      field.onChange(
+                                        next
+                                          ? [...selected, option.value]
+                                          : selected.filter(
+                                              (value) => value !== option.value,
+                                            ),
+                                      );
+                                    }}
+                                  />
+                                  {option.label}
+                                </label>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    <FormMessage />
+                  </FormItem>
+                );
+              }}
+            />
 
             <FormField
               control={form.control}
