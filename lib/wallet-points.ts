@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { userBalance, walletPasses } from "@/lib/db/schema";
 
-type PassBody = { backFields?: { label?: string; value?: string }[] };
+type PassBody = { headerFields?: { label?: string; value?: string }[] };
 
 async function call(path: string, init?: { method: string; body: string }) {
   const response = await fetch(`https://api.walletwallet.dev/api/passes/${path}`, {
@@ -26,9 +26,9 @@ async function readPoints(userId: string) {
 }
 
 /**
- * Updates the Points row on an issued wallet pass. Call after the change commits.
- * The portal builds the pass and adds the row (lib/wallet/pass.ts); the label and
- * format here must match it. Passes without the row are left alone.
+ * Updates POINTS on the front of an issued wallet pass. Call after the change commits.
+ * The portal builds the pass and adds the field (lib/wallet/pass.ts); the label and
+ * format here must match it. Passes without the field are left alone.
  */
 export async function syncWalletPoints(userId: string) {
   try {
@@ -46,15 +46,15 @@ export async function syncWalletPoints(userId: string) {
     // Re-check after sending so overlapping updates can't leave an old balance.
     do {
       const { body } = (await call(`${serial}/body`)) as { body?: PassBody };
-      if (!body?.backFields?.some((field) => field.label === "Points")) return;
+      if (!body?.headerFields?.some((field) => field.label === "POINTS")) return;
       points = await readPoints(userId);
-      const value = `${points} pts · https://app.hackcanada.org/points-history`;
+      const value = String(points);
       await call(serial, {
         method: "PUT",
         body: JSON.stringify({
           ...body,
-          backFields: body.backFields.map((field) =>
-            field.label === "Points" ? { ...field, value } : field,
+          headerFields: body.headerFields.map((field) =>
+            field.label === "POINTS" ? { ...field, value } : field,
           ),
         }),
       });
